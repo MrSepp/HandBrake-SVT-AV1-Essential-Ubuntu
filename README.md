@@ -1,49 +1,46 @@
-# HandBrake 1.12.0 mit SVT-AV1-PSYEX für Ubuntu
+# HandBrake 1.12.0 mit SVT-AV1-Essential für Ubuntu
 
-**Ubuntu und Xubuntu 26.04 LTS · amd64** · [Testprotokoll und Patchanalyse](ANALYSE.md)
+**Ubuntu / Xubuntu 26.04 LTS · amd64 · Essential 4.3.1-fast**
 
-[**Aktuellste Ubuntu-Version herunterladen**](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases/latest) · [Alle Versionen](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases)
+[Releases](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases) · [Aktuelles Release](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases/latest) · [Migration und Messungen](ESSENTIAL.md) · [Historische PSYEX-Analyse](ANALYSE.md)
 
-Neue Releases enthalten die beiden ausführbaren Programme als separate Downloads, zusammen mit der Datei `SHA256SUMS`. Die Versions- und Plattformangaben stehen in den Dateinamen. Ältere Releases wurden für Ubuntu 24.04 gebaut und können noch TAR.GZ-Archive enthalten. Aufgrund der unterschiedlichen Bibliotheks-ABIs bitte für Ubuntu 26.04 ausschließlich die neuen, mit `ubuntu26.04` gekennzeichneten Dateien verwenden. Für die Installation auf einem bestehenden Ubuntu-Desktop genügt der Download mit den passenden Laufzeitbibliotheken. Anmeldung bei GitHub mit Zugriff auf das private Repository ist erforderlich.
+Der bisherige PSYEX-Fork wird im selben Repository weitergeführt. Die alten Releases und Tags bleiben unverändert. Neuere Releases mit `essential` im Namen nutzen Essential statt PSYEX; ältere Releases mit `psyex` sind keine Essential-Builds. Der URL-Name bleibt absichtlich bestehen.
 
-| Datei | Verwendung |
-| --- | --- |
-| `ghb` | GTK-Oberfläche mit eigenem Konfigurationsordner, normalerweise unter `~/.config/ghb-psyex` |
-| `HandBrakeCLI` | Kommandozeile für einzelne Aufträge und Skripte |
+## Download und Start
 
-## Herunterladen und starten
+Die drei separaten Release-Assets sind die versionierten Ubuntu-Binärdateien `ghb-…` und `HandBrakeCLI-…` sowie `sha256.txt`. Die automatisch erzeugten GitHub-Source-Archive sind keine Programmdateien. Anmeldung mit Repository-Zugriff ist erforderlich.
 
-1. [Aktuellstes Release öffnen](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases/latest).
-2. Unter **Assets** die gewünschten Binärdateien (`ghb-…-ubuntu26.04-amd64` und/oder `HandBrakeCLI-…-ubuntu26.04-amd64`) sowie `SHA256SUMS` laden. Die automatisch von GitHub angebotenen Source-Code-Archive sind nicht die ausführbaren Programme.
-3. Die Downloads in einem neuen Ordner ablegen. GitHub-Downloads müssen auf Ubuntu erst ausführbar gemacht werden.
-
-Für beide Programme im Download-Ordner:
+Beide Ubuntu-26.04-Programme und `sha256.txt` in einen eigenen Download-Ordner legen. Dann **in diesem Ordner** ausführen:
 
 ```bash
-sha256sum -c SHA256SUMS &&
-mkdir -p "$HOME/Programme/HandBrake-PSYEX" &&
-install -m 755 ghb-*-ubuntu26.04-amd64 "$HOME/Programme/HandBrake-PSYEX/ghb" &&
-install -m 755 HandBrakeCLI-*-ubuntu26.04-amd64 "$HOME/Programme/HandBrake-PSYEX/HandBrakeCLI" &&
-cd "$HOME/Programme/HandBrake-PSYEX" &&
-./HandBrakeCLI --version &&
-./ghb
+sha256sum -c sha256.txt &&
+mkdir -p "$HOME/Programme/HandBrake-Essential" &&
+install -m 755 ghb-*-essential*-ubuntu26.04-amd64 "$HOME/Programme/HandBrake-Essential/ghb" &&
+install -m 755 HandBrakeCLI-*-essential*-ubuntu26.04-amd64 "$HOME/Programme/HandBrake-Essential/HandBrakeCLI" &&
+LC_ALL=C.UTF-8 "$HOME/Programme/HandBrake-Essential/ghb"
 ```
 
-Wer nur die Oberfläche benötigt, lädt `ghb-…` und `SHA256SUMS` und kann sie direkt starten:
+Der Befehl nutzt absichtlich eine englische numerische Locale, damit gültige Fließkommaparameter mit Punkt funktionieren. Es wird keine globale Systemeinstellung geändert. Die englische Oberflächensprache allein garantiert keine Punkt-Locale. Der SVT-Parser wird nicht modifiziert. Der alte PSYEX kann mit dem gleichen Locale-Startbefehl weiterlaufen.
 
-```bash
-sha256sum --ignore-missing -c SHA256SUMS &&
-chmod +x ghb-*-ubuntu26.04-amd64 &&
-./ghb-*-ubuntu26.04-amd64
+Die neue GUI nutzt normalerweise `~/.config/ghb-essential`, nicht `~/.config/ghb-psyex` oder Flatpaks Konfiguration. Die alte Warteschlange bleibt dort unverändert. **Keine queue-Dateien kopieren, keine alten Aufträge mit Essential automatisch fortsetzen.** Bestehende Presets exportieren, einzelne Presets erst in Essential importieren und die erweiterten Optionen vollständig ersetzen. Die alten Programme nicht überschreiben.
+
+## Empfohlener Ausgangspunkt für den Transcode-Bot
+
+i5-12600H, 1080p SDR, No Grain: MKV, AV1 10-bit (SVT-AV1-Essential), Preset 4, Tune vq, RF 30, Main, Level 4.1 (oder Auto), gleiche Bildrate/VFR, Audio-Passthrough wie bisher. Die RF-/Preset-Werte sind Ausgangspunkte, kein Versprechen identischer Qualität. Für dunkle Szenen alternativ Preset 3 / RF 29,5; bei UI-Eingabe gilt die Locale der UI. Entrauschung aus, keine künstliche Filmkörnung.
+
+**Additional Options (komplett ersetzen):**
+
+```text
+keyint=250:film-grain=0
 ```
+
+Essential bietet in diesem Stand ausschließlich 10-Bit-AV1-Ausgabe (auch bei 8-Bit-Eingang). Essential VQ setzt AQ, Matrizen, Schärfe und weitere psychovisuelle Standardwerte selbst. `qp-scale-compress-strength` ist jetzt ganzzahlig (0–8, Standard 1); 1.5 ist auch mit englischer Locale ungültig. `spy-rd` und `hbd-mds` werden von der Essential-API in diesem Quellstand nicht als Encoderoption akzeptiert. Keine alten Parameter blind übernehmen. Der bisherige Fork brach unter deutscher Locale am PSYEX-Fließkommaparameter 1.5 ab.
 
 ## Automatische Releases
 
-Änderungen am Code auf `main` starten einen [GitHub-Actions-Build](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/workflows/ubuntu.yml). Ein manueller Lauf über **Run workflow** auf `main` ist ebenfalls möglich. Pull Requests werden getestet, aber nicht veröffentlicht. Bei einem Fehler in Build oder Tests bleibt das bisherige Release unverändert.
+Ein gebündelter Commit auf `main` oder ein manueller Workflow-Start baut und testet beide Programme. Pull Requests veröffentlichen nicht. Ein fehlgeschlagener Test veröffentlicht nichts. Der separate Publish-Job prüft die Artefakte sowie Prüfsummen und erzeugt erst danach einen Release.
 
-Der Tag enthält HandBrake-Version, PSYEX-Version, Buildnummer und Versuch, z. B. `v1.12.0-psyex3.0.2-B-build.2.1`. Veröffentlichte Dateien werden nicht überschrieben. Ältere Releases bleiben erhalten, und ein nachträglich wiederholter älterer Build verdrängt keinen neueren erfolgreichen Build als **Latest**. Der Actions-Zwischenspeicher bleibt 30 Tage verfügbar, soweit die Repository-Einstellungen das zulassen.
-
-Das Zielsystem und die Versionen der gepatchten Quellen sind in `versions.env` festgelegt. Eine neue HandBrake- oder PSYEX-Version wird erst nach gezielter Prüfung der Quellstände, Patch-Anpassung und erfolgreichen Tests übernommen. Ein Build allein aktualisiert keine Upstream-Version.
+Tag-Format: `v1.12.0-essential4.3.1-fast-build.N.A` mit Buildnummer und Versuch; die tatsächliche Nummer wird von GitHub Actions vergeben. Der vorherige Release bleibt bei einem Fehlschlag erhalten. Ältere Published Assets werden nicht überschrieben; ein älterer erneut ausgeführter Build verdrängt keinen neueren erfolgreichen Build als Latest. Die Upstream-Versionen und Archive sind in `versions.env` und `prepare.sh` festgelegt.
 
 ## Lokal bauen
 
@@ -52,11 +49,12 @@ Auf Ubuntu 26.04 amd64 mit aktuellem Rust Stable samt Cargo im Suchpfad. Die Git
 ```bash
 sudo apt-get update
 xargs sudo apt-get install -y --no-install-recommends < dependencies.txt
+sudo locale-gen de_DE.UTF-8
 rustc --version && cargo --version
 JOBS=4 bash build.sh
 ```
 
-Die Ausgabe landet nach den Tests in `dist/`. Einen früheren Ausgabeordner vor einem neuen Lauf umbenennen. Das Skript arbeitet in einem neuen temporären Ordner und ändert keinen HandBrake-Checkout. Es braucht freien Platz unter `/tmp` (oder einem per `TMPDIR` gesetzten absoluten Arbeitsverzeichnis auf der SSD, falls `/tmp` ein kleiner RAM-Datenträger ist) und Internetzugang. Die Hauptquellen, cpuinfo und cargo-c sind über SHA-256 festgelegt. Ubuntu-Pakete, Rust-Umgebung und einige transitive Abhängigkeiten können sich verändern.
+Die Ausgabe landet nach den Tests in `dist/`. Einen früheren Ausgabeordner vor einem neuen Lauf umbenennen. Das Skript arbeitet in einem neuen temporären Ordner und ändert keinen HandBrake-Checkout. Es braucht freien Platz unter `/tmp` (oder einem per `TMPDIR` gesetzten absoluten Arbeitsverzeichnis auf der SSD, falls `/tmp` ein kleiner RAM-Datenträger ist) und Internetzugang. Die Hauptquellen und cargo-c sind über SHA-256 festgelegt. Ubuntu-Pakete, Rust-Umgebung und einige transitive Abhängigkeiten können sich verändern.
 
 ## Auf dem Zielrechner
 
@@ -69,18 +67,8 @@ sudo apt-get install libgtk-4-1 libjansson4 libass9 libvpx12 liblzma5 libspeex1 
 
 Die Programme sind dynamisch gelinkt. Die bisherige Flatpak-Installation liefert ihre Bibliotheken nur innerhalb der Sandbox. Fehlende Bibliotheken für den nativen Build lassen sich im Installationsverzeichnis mit `ldd ./ghb` und `ldd ./HandBrakeCLI` prüfen. Ein separates Übersetzungspaket, Menüeinträge und Desktop-Icons werden nicht mitgeliefert. Die Oberfläche kann daher auf Englisch erscheinen. Das bestehende Flatpak kann parallel installiert bleiben. Presets zuerst exportieren und einzeln prüfen.
 
-Intel Quick Sync ist im Build aktiviert. PSYEX kodiert auf der CPU. Die Zielhardware Intel Alder Lake-P unterstützt laut VA-API-Profilen AV1-Dekodierung, aber keine AV1-Hardwarekodierung. H.264- und HEVC-Hardwarekodierung sind verfügbar. Die tatsächliche QSV-Funktion im Fork muss noch auf dem Zielgerät geprüft werden. Der Encoder verwendet CPU-SIMD zur Laufzeit; es wird kein auf die ggf. abweichende Runner-CPU beschränktes architekturspezifisches Profil erzwungen. Der Build verzichtet auf NVENC, NVDEC und VCE. QSV und Dolby Vision müssen bei der Konfiguration erkannt werden, sonst bricht der Build ab.
-
-## Getestete Startwerte für AV1 10 Bit
-
-In der Oberfläche **AV1 10-bit (SVT-AV1-PSYEX)** wählen, Preset **4**, konstante Qualität **RF 30**, Tune **vq**. Als erweiterte Optionen eignet sich für einen ersten Vergleich der folgende Block.
-
-```text
-keyint=250:aq-mode=2:sharpness=1:enable-restoration=1:spy-rd=1:noise-norm-strength=1:hbd-mds=1:chroma-qm-max=14:qp-scale-compress-strength=1.5:qm-min=2
-```
-
-Die technischen Tests belegen, dass die Optionen akzeptiert werden. Für den Qualitätstest dieselbe dunkle Szene, dieselbe schnelle Bewegung und eine Szene mit Hauttönen sowohl mit dem regulären Encoder als auch mit PSYEX kodieren. Dateigröße, Laufzeit und Bildqualität bei vergleichbarer Dateigröße bewerten. Gleiche RF-Werte garantieren keine gleiche Qualität. Bei unerwünschten Konturen oder Banding zusätzlich `spy-rd=0` testen.
+Intel Quick Sync ist im Build aktiviert. Essential kodiert auf der CPU. Die Zielhardware Intel Alder Lake-P unterstützt laut VA-API-Profilen AV1-Dekodierung, aber keine AV1-Hardwarekodierung. H.264- und HEVC-Hardwarekodierung sind verfügbar. Die tatsächliche QSV-Funktion im Fork muss noch auf dem Zielgerät geprüft werden. Der Encoder verwendet CPU-SIMD zur Laufzeit; es wird kein auf die ggf. abweichende Runner-CPU beschränktes architekturspezifisches Profil erzwungen. Der Build verzichtet auf NVENC, NVDEC und VCE. QSV und Dolby Vision müssen bei der Konfiguration erkannt werden, sonst bricht der Build ab.
 
 ## Herkunft
 
-Der Patch bezieht sich auf den [offiziellen HandBrake-Quellstand](https://github.com/HandBrake/HandBrake/releases/tag/1.12.0) und integriert [BlueSwordM/svt-av1-psyex](https://github.com/BlueSwordM/svt-av1-psyex/tree/59d1a025698f2ca7b4c4b0e833937dd15e382494). Vorarbeiten von [kentooo](https://github.com/kentooo/HandBrake-SVT-AV1-PSYEX) und [njooobe](https://github.com/njooobe/HandBrake-SVT-AV1-PSY) sind in der Analyse dokumentiert. Inoffizieller Build. Die GPLv2 liegt in COPYING. Bei Weitergabe der Programme auch die zugehörigen Quellstände, Änderungen, Buildskripte und Lizenztexte bereitstellen.
+[HandBrake 1.12.0](https://github.com/HandBrake/HandBrake/releases/tag/1.12.0), [SVT-AV1-Essential 4.3.1-fast](https://github.com/nekotrix/SVT-AV1-Essential/releases/tag/v4.3.1-fgs_hotfix-Essential), [nekotrix/HandBrake-SVT-AV1-Essential](https://github.com/nekotrix/HandBrake-SVT-AV1-Essential) (Quellarchiv-/Patchauswahl). Der bisherige Fork und die Vorarbeiten von kentooo und njooobe sind in ANALYSE.md dokumentiert. Inoffizieller Build, GPLv2 (COPYING); bei Weitergabe auch Quellstände, Änderungen, Buildskripte und Lizenztexte bereitstellen.

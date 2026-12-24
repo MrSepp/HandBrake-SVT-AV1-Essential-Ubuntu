@@ -1,3 +1,5 @@
+> Historischer Stand vor der Umstellung auf Essential. Aktuelle Dokumentation: [ESSENTIAL.md](ESSENTIAL.md) und [README.md](README.md).
+
 # Lohnt sich ein Ubuntu-Fork?
 
 **Ja, als separat gepflegte PSYEX-Variante für Ubuntu.** Ein Neustart des alten Workflows reicht für einen Build auf seiner bisherigen Basis. Für eine aktuelle HandBrake-Oberfläche braucht es eine Portierung. Ein kleines Repository mit festgelegten Quellständen hält den Pflegeaufwand überschaubar. Ein dauerhafter Fork des kompletten HandBrake-Quellbaums wäre dafür unnötig.

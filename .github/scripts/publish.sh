@@ -5,10 +5,10 @@ set -euo pipefail
 source versions.env
 repo=${GITHUB_REPOSITORY:?}
 tag=${TAG:?}
-[[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+-psyex[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9]+)?-build\.([1-9][0-9]*)\.([1-9][0-9]*)$ ]]
+[[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+-essential[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9]+)?-build\.([1-9][0-9]*)\.([1-9][0-9]*)$ ]]
 build=${BASH_REMATCH[2]}
 attempt=${BASH_REMATCH[3]}
-[[ $tag == "v$HANDBRAKE_VERSION-psyex$PSYEX_VERSION-build.$build.$attempt" ]]
+[[ $tag == "v$HANDBRAKE_VERSION-essential$ESSENTIAL_VERSION-build.$build.$attempt" ]]
 [[ $GITHUB_REF == refs/heads/main ]]
 suffix="${tag#v}-ubuntu$UBUNTU_VERSION-amd64"
 gui="ghb-$suffix"
@@ -16,7 +16,7 @@ cli="HandBrakeCLI-$suffix"
 cd release
 # GitHub's artifact ZIP does not preserve executable modes. Verify exact
 # file names and bytes without executing code in the release job.
-diff -u SHA256SUMS <(sha256sum "$gui" "$cli")
+diff -u sha256.txt <(sha256sum "$gui" "$cli")
 for binary in "$gui" "$cli"; do
     readelf -h "$binary" | grep -F 'Advanced Micro Devices X86-64'
 done
@@ -49,7 +49,7 @@ if [[ $existing != false ]]; then
 Automatisch nach bestandenem Ubuntu-Build veröffentlicht.
 
 - HandBrake $HANDBRAKE_VERSION
-- SVT-AV1-PSYEX $PSYEX_VERSION ([Encoder-Quellstand](https://github.com/BlueSwordM/svt-av1-psyex/tree/$PSYEX_REVISION))
+- SVT-AV1-Essential $ESSENTIAL_VERSION ([Encoder-Quellstand](https://github.com/nekotrix/SVT-AV1-Essential/tree/$ESSENTIAL_TAG))
 - Ubuntu / Xubuntu $UBUNTU_VERSION LTS, x86-64
 - Build $build, Versuch $attempt
 - [Build und Testergebnisse]($GITHUB_SERVER_URL/$repo/actions/runs/$GITHUB_RUN_ID)
@@ -58,33 +58,33 @@ Automatisch nach bestandenem Ubuntu-Build veröffentlicht.
 Beide Ubuntu-Programme stehen unter **Assets** als einzelne native Binärdateien zur Verfügung. Kein separates Programmarchiv nötig.
 - \`$gui\` – GTK-Oberfläche.
 - \`$cli\` – Kommandozeile.
-- \`SHA256SUMS\` – Prüfsummen beider Dateien.
+- \`sha256.txt\` – Prüfsummen beider Dateien.
 
 Nach dem Herunterladen (GitHub überträgt keine Ausführungsrechte):
 
 \`\`\`bash
-sha256sum --ignore-missing -c SHA256SUMS &&
+sha256sum --ignore-missing -c sha256.txt &&
 chmod +x "$gui" &&
-./$gui
+LC_ALL=C.UTF-8 ./$gui
 \`\`\`
 
 | SHA-256 | Datei |
 | --- | --- |
-$(awk '{printf "| %s | %s |\n", $1, $2}' SHA256SUMS)
+$(awk '{printf "| %s | %s |\n", $1, $2}' sha256.txt)
 
 Für die CLI entsprechend \`chmod +x "$cli"\` und \`./$cli --version\` verwenden.
 
 Die angebotenen Source-Code-Archive gehören zu GitHub und sind keine Programm-Downloads.
 Die Laufzeitabhängigkeiten und Hinweise stehen in der [README]($GITHUB_SERVER_URL/$repo/blob/$GITHUB_SHA/README.md).
 
-Automatisch geprüft wurden Programmstart, PSYEX-Version, AV1 in 8 und 10 Bit einschließlich Dekodierung sowie die Ablehnung eines ungültigen Encoderparameters. Kein interaktiver GUI- oder Hardwaretest.
+Automatisch geprüft wurden Programmstart, Essential-Version, AV1-10-Bit-Ausgabe aus 8- und 10-Bit-Eingaben unter C- und deutscher Locale einschließlich Dekodierung sowie die Ablehnung eines ungültigen Encoderparameters. Zusätzlich wurde ein 1920x1022-MKV-Profil mit AAC-Passthrough getestet. Keine automatische Übernahme alter PSYEX-Warteschlangen; kein interaktiver GUI- oder Hardwaretest.
 NOTES
         gh release create "$tag" --repo "$repo" --target "$GITHUB_SHA" --draft \
-            --title "HandBrake $HANDBRAKE_VERSION · PSYEX $PSYEX_VERSION · Ubuntu $UBUNTU_VERSION · Build $build.$attempt" \
+            --title "HandBrake $HANDBRAKE_VERSION · Essential $ESSENTIAL_VERSION · Ubuntu $UBUNTU_VERSION · Build $build.$attempt" \
             --notes-file "$tmp/notes.md"
     fi
     # Only an unpublished draft may be repaired. Published files are never overwritten.
-    gh release upload "$tag" "$gui" "$cli" SHA256SUMS --repo "$repo" --clobber
+    gh release upload "$tag" "$gui" "$cli" sha256.txt --repo "$repo" --clobber
     gh release edit "$tag" --repo "$repo" --draft=false --latest="$latest"
 fi
 
@@ -93,8 +93,8 @@ fi
 [[ $(gh api "repos/$repo/git/ref/tags/$tag" --jq .object.sha) == "$GITHUB_SHA" ]]
 gh release view "$tag" --repo "$repo" --json isDraft,assets,url \
     --jq 'if .isDraft or ([.assets[].name] | length != 3) then error("Release is incomplete") else .url end'
-gh release download "$tag" --repo "$repo" --pattern "$gui" --pattern "$cli" --pattern SHA256SUMS --dir "$tmp"
+gh release download "$tag" --repo "$repo" --pattern "$gui" --pattern "$cli" --pattern sha256.txt --dir "$tmp"
 cmp "$gui" "$tmp/$gui"
 cmp "$cli" "$tmp/$cli"
-cmp SHA256SUMS "$tmp/SHA256SUMS"
+cmp sha256.txt "$tmp/sha256.txt"
 printf '[GitHub Release %s](%s/%s/releases/tag/%s)\n' "$tag" "$GITHUB_SERVER_URL" "$repo" "$tag" >> "$GITHUB_STEP_SUMMARY"

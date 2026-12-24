@@ -17,7 +17,7 @@ jobs=${JOBS:-$(nproc)}
 if (( jobs > 6 )); then jobs=6; fi
 out="$here/dist"
 if [[ -e "$out" ]]; then echo "Ziel existiert bereits: $out. Vor einem neuen Lauf umbenennen." >&2; exit 1; fi
-work=$(mktemp -d "${TMPDIR:-/tmp}/handbrake-psyex.XXXXXXXX")
+work=$(mktemp -d "${TMPDIR:-/tmp}/handbrake-essential.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 bash "$here/prepare.sh" "$work/build"
 export PATH="$work/build/tools:$PATH"
