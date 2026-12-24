@@ -1,15 +1,17 @@
 # HandBrake 1.12.0 mit SVT-AV1-PSYEX für Ubuntu
 
-**Stand 24.12.2026 · Technischer Prototyp für Ubuntu und Xubuntu 24.04 LTS, amd64.** Dieses Paket enthält den Quellpatch und die Bauanleitung. Der PSYEX-Encoder und seine Anbindung an HandBrake wurden separat getestet. Der vollständige Ubuntu-Build mit GTK und CLI steht aus. Details und die Bewertung der Pull Requests stehen in [ANALYSE.md](ANALYSE.md).
+**Ubuntu und Xubuntu 24.04 LTS · amd64** · [Build 1 erfolgreich](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51660245320) · [Testprotokoll und Patchanalyse](ANALYSE.md)
 
-Der Build soll genau zwei native Programme liefern.
+[Build 1 als ZIP herunterladen](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51660245320/artifacts/17799467571) · verfügbar bis 23.01.2027, solange das Artefakt erhalten bleibt. Die Anmeldung bei GitHub mit Zugriff auf das Repository ist erforderlich.
+
+Das ZIP enthält ein TAR-Archiv mit genau zwei ausführbaren Programmen. Für die Installation auf einem bestehenden Ubuntu-Desktop genügt der Download mit den passenden Laufzeitbibliotheken.
 
 | Datei | Verwendung |
 | --- | --- |
 | `ghb` | GTK-Oberfläche mit eigenem Konfigurationsordner, normalerweise unter `~/.config/ghb-psyex` |
 | `HandBrakeCLI` | Kommandozeile für einzelne Aufträge und Skripte |
 
-## Über GitHub Actions bauen
+## Herunterladen und starten
 
 1. [GitHub Actions öffnen](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/workflows/ubuntu.yml). Bei Änderungen am Code auf `main` startet der Build automatisch. Pull Requests werden ohne Ausgabe eines Downloadpakets geprüft.
 2. Für einen manuellen Build **Run workflow** wählen und den Branch `main` bestätigen.
@@ -40,6 +42,13 @@ JOBS=4 bash build.sh
 Die Ausgabe landet nach den Tests in `dist/`. Einen früheren Ausgabeordner vor einem neuen Lauf umbenennen. Das Skript arbeitet in einem neuen temporären Ordner und ändert keinen HandBrake-Checkout. Es braucht freien Platz unter `/tmp` und Internetzugang. Die Hauptquellen, cpuinfo und cargo-c sind über SHA-256 festgelegt. Ubuntu-Pakete, Rust-Umgebung und einige transitive Abhängigkeiten können sich verändern.
 
 ## Auf dem Zielrechner
+
+Bei fehlenden Bibliotheken auf Ubuntu 24.04 können die folgenden Pakete per APT installiert werden. Die Liste orientiert sich an den direkt verlinkten Bibliotheken von Build 1. Für andere Ubuntu-Versionen können Paketnamen und Binärschnittstellen abweichen.
+
+```bash
+sudo apt-get update
+sudo apt-get install libgtk-4-1 libjansson4 libass9 libvpx9 liblzma5 libspeex1 libmp3lame0 libopus0 libva-drm2 zlib1g libdrm2 libstdc++6 libva2 libbz2-1.0 libturbojpeg libxml2 libtheora0 libvorbis0a libvorbisenc2 libx264-164 libnuma1
+```
 
 Die Programme sind dynamisch gelinkt. Die bisherige Flatpak-Installation liefert ihre Bibliotheken nur innerhalb der Sandbox. Fehlende Bibliotheken für den nativen Build lassen sich im entpackten Verzeichnis mit `ldd ./ghb` und `ldd ./HandBrakeCLI` prüfen. Ein separates Übersetzungspaket, Menüeinträge und Desktop-Icons werden nicht mitgeliefert. Die Oberfläche kann daher auf Englisch erscheinen. Das bestehende Flatpak kann parallel installiert bleiben. Presets zuerst exportieren und einzeln prüfen.
 

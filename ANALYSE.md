@@ -57,4 +57,17 @@ Ein isolierter Test rief die echten HandBrake-Funktionen für Initialisierung, K
 
 Die früheren Optionen enable-prdo=1, sharpness-level=1, restoration-filtering=1 und spy-rd=0.5 wurden einzeln vom PSYEX-Parser abgelehnt. Die ersten drei wurden entfernt beziehungsweise durch sharpness=1 und enable-restoration=1 ersetzt. spy-rd=1 ist ein eigener Testwert. Die gültigen ganzzahligen Stufen sind 0, 1 und 2. Der Test mit aq-mode=1 meldete einen experimentellen Modus und deaktivierte Variance Boost. Bei aq-mode=2 blieb der Boost aktiv.
 
-**Noch offen** sind der vollständige Link beider Ubuntu-Programme, der GTK-Start, die CLI-Prüfungen im Workflow, Hardwarebeschleunigung, Audio- und HDR-Passthrough sowie ein Langzeittest mit realem Material. Die Tests im Workflow prüfen neben dem Programmstart das Dekodieren der beiden erzeugten MKV-Dateien und einen absichtlich fehlerhaften Parameter. Ein erfolgreicher --help-Aufruf ersetzt keinen interaktiven GUI-Test. Ein Vorteil bei Qualität, Geschwindigkeit oder Dateigröße gegenüber SVT-AV1 4.3.1 ist bislang nicht belegt.
+## Ubuntu-Build vom 24.12.2026
+
+[GitHub Actions, Lauf 1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51660245320) für [f26cb89](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/commit/f26cb89960832d439dfdb6be18b566831bfb8698) war erfolgreich. Beide Programme wurden unter Ubuntu 24.04 für x86-64 kompiliert und gelinkt. Der GTK-Hilfsaufruf unter Xvfb und die Versionsabfrage der CLI gelangen. Das Protokoll bestätigt aktiviertes QSV und libdovi sowie PSYEX 3.0.2-B mit SIMD. HandBrakeCLI erzeugte zwei MKV-Dateien mit AV1 in 8 und 10 Bit. FFmpeg dekodierte alle 48 Bilder pro Datei fehlerfrei. Die Meldung zu spy-rd=0.5 stammt aus dem absichtlichen Negativtest.
+
+Das heruntergeladene Archiv enthielt ausschließlich ghb und HandBrakeCLI. Beide Dateien waren ausführbar (0755). Die SHA-256-Werte beider Programme stimmten mit dem Build-Protokoll überein. Das ZIP entsprach der von GitHub gemeldeten Prüfsumme.
+
+| Datei aus Lauf 1 | SHA-256 |
+| --- | --- |
+| ZIP von GitHub | `fba72c2f5415098f3a867fa6c8d0a82acf723d092c99b594750fa09f2363dfa8` |
+| TAR.GZ | `5ecf3239ac8fcd6026786e5ee6d38e6bc627e5c825d9c3e5551e6947f7196cfa` |
+| ghb | `1a883e4a354e044188a579d8cc708e80b05641c356b5d07c1a8514306a0f21ba` |
+| HandBrakeCLI | `d3552a2ca4ef5818a8211d69b53ec8c631f25ba98d0b3be3a6f8cbda828dc901` |
+
+**Noch offen** sind ein interaktiver Test der GTK-Oberfläche, Hardwarebeschleunigung auf dem Zielgerät, Audio- und HDR-Passthrough sowie ein Langzeittest mit realem Material. Ein Vorteil bei Qualität, Geschwindigkeit oder Dateigröße gegenüber SVT-AV1 4.3.1 ist bislang nicht belegt.
