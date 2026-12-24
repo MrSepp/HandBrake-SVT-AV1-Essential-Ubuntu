@@ -2,9 +2,9 @@
 
 **Ubuntu und Xubuntu 24.04 LTS · amd64** · [Build 1 erfolgreich](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51660245320) · [Testprotokoll und Patchanalyse](ANALYSE.md)
 
-[Build 1 als ZIP herunterladen](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51660245320/artifacts/17799467571) · verfügbar bis 23.01.2027, solange das Artefakt erhalten bleibt. Die Anmeldung bei GitHub mit Zugriff auf das Repository ist erforderlich.
+[**Aktuellste Ubuntu-Version herunterladen**](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases/latest) · [Alle Versionen](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases)
 
-Das ZIP enthält ein TAR-Archiv mit genau zwei ausführbaren Programmen. Für die Installation auf einem bestehenden Ubuntu-Desktop genügt der Download mit den passenden Laufzeitbibliotheken.
+Jedes nach den Tests veröffentlichte TAR.GZ enthält genau zwei ausführbare Programme. Für die Installation auf einem bestehenden Ubuntu-Desktop genügt der Download mit den passenden Laufzeitbibliotheken. Anmeldung bei GitHub mit Zugriff auf das private Repository ist erforderlich.
 
 | Datei | Verwendung |
 | --- | --- |
@@ -13,20 +13,26 @@ Das ZIP enthält ein TAR-Archiv mit genau zwei ausführbaren Programmen. Für di
 
 ## Herunterladen und starten
 
-1. [GitHub Actions öffnen](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/workflows/ubuntu.yml). Bei Änderungen am Code auf `main` startet der Build automatisch. Pull Requests werden ohne Ausgabe eines Downloadpakets geprüft.
-2. Für einen manuellen Build **Run workflow** wählen und den Branch `main` bestätigen.
-3. Den erfolgreichen Lauf öffnen und unter **Artifacts** das Ubuntu-Archiv laden. Das äußere ZIP entpacken. Das darin enthaltene TAR-Archiv bewahrt die Ausführungsrechte. Den SHA-256-Wert des TAR-Archivs mit der Zusammenfassung des Laufs vergleichen.
+1. [Aktuellstes Release öffnen](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases/latest).
+2. Unter **Assets** das Ubuntu-Archiv mit der Endung `-ubuntu24.04-amd64.tar.gz` sowie `SHA256SUMS` laden. Die automatisch von GitHub angebotenen Source-Code-Archive sind nicht die ausführbaren Programme.
+3. Beide Dateien in einem neuen Download-Ordner ablegen und dort im Terminal ausführen.
 
 ```bash
-sha256sum HandBrake-PSYEX-1.12.0-ubuntu24.04-amd64.tar.gz
-mkdir -p "$HOME/Programme/HandBrake-PSYEX"
-tar -xzf HandBrake-PSYEX-1.12.0-ubuntu24.04-amd64.tar.gz -C "$HOME/Programme/HandBrake-PSYEX"
-cd "$HOME/Programme/HandBrake-PSYEX"
-./HandBrakeCLI --version
+sha256sum -c SHA256SUMS &&
+mkdir -p "$HOME/Programme/HandBrake-PSYEX" &&
+tar -xzf HandBrake-PSYEX-*-ubuntu24.04-amd64.tar.gz -C "$HOME/Programme/HandBrake-PSYEX" &&
+cd "$HOME/Programme/HandBrake-PSYEX" &&
+./HandBrakeCLI --version &&
 ./ghb
 ```
 
-Der Workflow speichert das Ergebnis 30 Tage als Actions-Artefakt, soweit die Repository-Einstellungen das zulassen. Er erstellt und löscht keine GitHub-Releases. Ein Zeitplan wäre bei unveränderten Quellständen wenig hilfreich. Aktualisierungen erfolgen gezielt nach Prüfung des neuen HandBrake- und Encoder-Stands.
+## Automatische Releases
+
+Änderungen am Code auf `main` starten einen [GitHub-Actions-Build](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/workflows/ubuntu.yml). Ein manueller Lauf über **Run workflow** auf `main` ist ebenfalls möglich. Pull Requests werden getestet, aber nicht veröffentlicht. Bei einem Fehler in Build oder Tests bleibt das bisherige Release unverändert.
+
+Der Tag enthält HandBrake-Version, PSYEX-Version, Buildnummer und Versuch, z. B. `v1.12.0-psyex3.0.2-B-build.2.1`. Veröffentlichte Dateien werden nicht überschrieben. Ältere Releases bleiben erhalten, und ein nachträglich wiederholter älterer Build verdrängt keinen neueren erfolgreichen Build als **Latest**. Der Actions-Zwischenspeicher bleibt 30 Tage verfügbar, soweit die Repository-Einstellungen das zulassen.
+
+Die Versionen der gepatchten Quellen sind in `versions.env` festgelegt. Eine neue HandBrake- oder PSYEX-Version wird erst nach gezielter Prüfung der Quellstände, Patch-Anpassung und erfolgreichen Tests übernommen. Ein Build allein aktualisiert keine Upstream-Version.
 
 ## Lokal bauen
 

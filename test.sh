@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-2.0-only
 set -euo pipefail
+here=$(cd -- "$(dirname -- "$0")" && pwd)
+# shellcheck source=versions.env
+source "$here/versions.env"
 bin=$(realpath "${1:?expected a directory with ghb and HandBrakeCLI}")
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
@@ -16,7 +19,8 @@ for app in ghb HandBrakeCLI; do
 done
 timeout 30 xvfb-run -a "$bin/ghb" --help > ghb-help
 grep -F -- '--preset' ghb-help
-"$bin/HandBrakeCLI" --version
+"$bin/HandBrakeCLI" --version | tee cli-version
+grep -Fx "HandBrake $HANDBRAKE_VERSION" cli-version
 ffmpeg -v error -f lavfi -i 'testsrc2=size=480x272:rate=24:duration=2' -c:v ffv1 input.mkv
 args=(--no-stdin --min-duration 0 -i input.mkv -a none --crop-mode none
       --encoder-preset 4 --encoder-tune vq -q 30 --cfr -r 24)
@@ -30,7 +34,7 @@ for depth in 8 10; do
         cat "$log"; exit 1
     fi
     cat "$log"
-    grep -F 'encsvtav1: PSYEX' "$log"
+    grep -F "encsvtav1: PSYEX v$PSYEX_VERSION (revision ${PSYEX_REVISION:0:8}," "$log"
     grep -Ei 'asm level selected.*(ss[e0-9]|avx|sse)' "$log"
     if grep -Ei 'error parsing option|Svt\[error\]' "$log"; then exit 1; fi
     ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=codec_name,pix_fmt,nb_read_frames -of default=nw=1 "$depth.mkv" > stream.txt
