@@ -2,10 +2,12 @@
 # SPDX-License-Identifier: GPL-2.0-only
 set -euo pipefail
 here=$(cd -- "$(dirname -- "$0")" && pwd)
+# shellcheck source=versions.env
+source "$here/versions.env"
 # shellcheck source=/dev/null
 source /etc/os-release
-if [[ $ID != ubuntu || $VERSION_ID != 24.04 || $(uname -m) != x86_64 ]]; then
-    echo 'Build-Umgebung muss Ubuntu 24.04 x86_64 sein. Alternativ GitHub Actions verwenden.' >&2
+if [[ $ID != ubuntu || $VERSION_ID != "$UBUNTU_VERSION" || $(uname -m) != x86_64 ]]; then
+    echo "Build-Umgebung muss Ubuntu $UBUNTU_VERSION x86_64 sein. Alternativ GitHub Actions verwenden." >&2
     exit 1
 fi
 command -v cargo >/dev/null
@@ -15,7 +17,7 @@ jobs=${JOBS:-$(nproc)}
 if (( jobs > 6 )); then jobs=6; fi
 out="$here/dist"
 if [[ -e "$out" ]]; then echo "Ziel existiert bereits: $out. Vor einem neuen Lauf umbenennen." >&2; exit 1; fi
-work=$(mktemp -d /tmp/handbrake-psyex.XXXXXXXX)
+work=$(mktemp -d "${TMPDIR:-/tmp}/handbrake-psyex.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 bash "$here/prepare.sh" "$work/build"
 export PATH="$work/build/tools:$PATH"

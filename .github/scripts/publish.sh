@@ -10,7 +10,7 @@ build=${BASH_REMATCH[2]}
 attempt=${BASH_REMATCH[3]}
 [[ $tag == "v$HANDBRAKE_VERSION-psyex$PSYEX_VERSION-build.$build.$attempt" ]]
 [[ $GITHUB_REF == refs/heads/main ]]
-suffix="${tag#v}-ubuntu24.04-amd64"
+suffix="${tag#v}-ubuntu$UBUNTU_VERSION-amd64"
 gui="ghb-$suffix"
 cli="HandBrakeCLI-$suffix"
 cd release
@@ -50,7 +50,7 @@ Automatisch nach bestandenem Ubuntu-Build veröffentlicht.
 
 - HandBrake $HANDBRAKE_VERSION
 - SVT-AV1-PSYEX $PSYEX_VERSION ([Encoder-Quellstand](https://github.com/BlueSwordM/svt-av1-psyex/tree/$PSYEX_REVISION))
-- Ubuntu / Xubuntu 24.04 LTS, x86-64
+- Ubuntu / Xubuntu $UBUNTU_VERSION LTS, x86-64
 - Build $build, Versuch $attempt
 - [Build und Testergebnisse]($GITHUB_SERVER_URL/$repo/actions/runs/$GITHUB_RUN_ID)
 - [Quellstand und Patch]($GITHUB_SERVER_URL/$repo/tree/$GITHUB_SHA)
@@ -80,7 +80,7 @@ Die Laufzeitabhängigkeiten und Hinweise stehen in der [README]($GITHUB_SERVER_U
 Automatisch geprüft wurden Programmstart, PSYEX-Version, AV1 in 8 und 10 Bit einschließlich Dekodierung sowie die Ablehnung eines ungültigen Encoderparameters. Kein interaktiver GUI- oder Hardwaretest.
 NOTES
         gh release create "$tag" --repo "$repo" --target "$GITHUB_SHA" --draft \
-            --title "HandBrake $HANDBRAKE_VERSION · PSYEX $PSYEX_VERSION · Build $build.$attempt" \
+            --title "HandBrake $HANDBRAKE_VERSION · PSYEX $PSYEX_VERSION · Ubuntu $UBUNTU_VERSION · Build $build.$attempt" \
             --notes-file "$tmp/notes.md"
     fi
     # Only an unpublished draft may be repaired. Published files are never overwritten.

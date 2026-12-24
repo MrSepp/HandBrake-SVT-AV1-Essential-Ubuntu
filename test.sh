@@ -15,6 +15,9 @@ for app in ghb HandBrakeCLI; do
     test -x "$bin/$app"
     readelf -h "$bin/$app" | grep 'Advanced Micro Devices X86-64'
     ldd "$bin/$app" > "$app.deps"
+    echo "Runtime dependencies of $app:"
+    cat "$app.deps"
+    readelf -d "$bin/$app" | grep NEEDED
     if grep -Ei 'not found|libSvtAv1Enc' "$app.deps"; then exit 1; fi
 done
 timeout 30 xvfb-run -a "$bin/ghb" --help > ghb-help
