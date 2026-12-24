@@ -7,14 +7,17 @@ source versions.env
 [[ $PSYEX_VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9]+)?$ ]]
 [[ $GITHUB_RUN_NUMBER =~ ^[1-9][0-9]*$ && $GITHUB_RUN_ATTEMPT =~ ^[1-9][0-9]*$ ]]
 tag="v$HANDBRAKE_VERSION-psyex$PSYEX_VERSION-build.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
-package="HandBrake-PSYEX-${tag#v}-ubuntu24.04-amd64.tar.gz"
+suffix="${tag#v}-ubuntu24.04-amd64"
+gui="ghb-$suffix"
+cli="HandBrakeCLI-$suffix"
 artifact="ubuntu-amd64-$tag"
 mkdir release
 test -x dist/ghb
 test -x dist/HandBrakeCLI
-tar -C dist -czf "release/$package" ghb HandBrakeCLI
-(cd release && sha256sum "$package" > SHA256SUMS)
+install -m 755 dist/ghb "release/$gui"
+install -m 755 dist/HandBrakeCLI "release/$cli"
+(cd release && sha256sum "$gui" "$cli" > SHA256SUMS)
 {
-    printf 'tag=%s\npackage=%s\nartifact=%s\n' "$tag" "$package" "$artifact"
+    printf 'tag=%s\nartifact=%s\n' "$tag" "$artifact"
 } >> "$GITHUB_OUTPUT"
 cat release/SHA256SUMS >> "$GITHUB_STEP_SUMMARY"

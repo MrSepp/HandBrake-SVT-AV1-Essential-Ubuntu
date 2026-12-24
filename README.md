@@ -4,7 +4,7 @@
 
 [**Aktuellste Ubuntu-Version herunterladen**](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases/latest) · [Alle Versionen](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases)
 
-Jedes nach den Tests veröffentlichte TAR.GZ enthält genau zwei ausführbare Programme. Für die Installation auf einem bestehenden Ubuntu-Desktop genügt der Download mit den passenden Laufzeitbibliotheken. Anmeldung bei GitHub mit Zugriff auf das private Repository ist erforderlich.
+Neue Releases enthalten die beiden ausführbaren Programme als separate Downloads, zusammen mit der Datei `SHA256SUMS`. Die Versions- und Plattformangaben stehen in den Dateinamen. Ältere Releases können noch TAR.GZ-Archive enthalten. Für die Installation auf einem bestehenden Ubuntu-Desktop genügt der Download mit den passenden Laufzeitbibliotheken. Anmeldung bei GitHub mit Zugriff auf das private Repository ist erforderlich.
 
 | Datei | Verwendung |
 | --- | --- |
@@ -14,16 +14,27 @@ Jedes nach den Tests veröffentlichte TAR.GZ enthält genau zwei ausführbare Pr
 ## Herunterladen und starten
 
 1. [Aktuellstes Release öffnen](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases/latest).
-2. Unter **Assets** das Ubuntu-Archiv mit der Endung `-ubuntu24.04-amd64.tar.gz` sowie `SHA256SUMS` laden. Die automatisch von GitHub angebotenen Source-Code-Archive sind nicht die ausführbaren Programme.
-3. Beide Dateien in einem neuen Download-Ordner ablegen und dort im Terminal ausführen.
+2. Unter **Assets** die gewünschten Binärdateien (`ghb-…-ubuntu24.04-amd64` und/oder `HandBrakeCLI-…-ubuntu24.04-amd64`) sowie `SHA256SUMS` laden. Die automatisch von GitHub angebotenen Source-Code-Archive sind nicht die ausführbaren Programme.
+3. Die Downloads in einem neuen Ordner ablegen. GitHub-Downloads müssen auf Ubuntu erst ausführbar gemacht werden.
+
+Für beide Programme im Download-Ordner:
 
 ```bash
 sha256sum -c SHA256SUMS &&
 mkdir -p "$HOME/Programme/HandBrake-PSYEX" &&
-tar -xzf HandBrake-PSYEX-*-ubuntu24.04-amd64.tar.gz -C "$HOME/Programme/HandBrake-PSYEX" &&
+install -m 755 ghb-*-ubuntu24.04-amd64 "$HOME/Programme/HandBrake-PSYEX/ghb" &&
+install -m 755 HandBrakeCLI-*-ubuntu24.04-amd64 "$HOME/Programme/HandBrake-PSYEX/HandBrakeCLI" &&
 cd "$HOME/Programme/HandBrake-PSYEX" &&
 ./HandBrakeCLI --version &&
 ./ghb
+```
+
+Wer nur die Oberfläche benötigt, lädt `ghb-…` und `SHA256SUMS` und kann sie direkt starten:
+
+```bash
+sha256sum --ignore-missing -c SHA256SUMS &&
+chmod +x ghb-*-ubuntu24.04-amd64 &&
+./ghb-*-ubuntu24.04-amd64
 ```
 
 ## Automatische Releases

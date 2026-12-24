@@ -16,7 +16,6 @@ jobs:
     timeout-minutes: 120
     outputs:
       tag: ${{ steps.package.outputs.tag }}
-      package: ${{ steps.package.outputs.package }}
       artifact: ${{ steps.package.outputs.artifact }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -30,7 +29,7 @@ jobs:
           cargo --version
       - name: Build and verify both Ubuntu programs
         run: bash build.sh
-      - name: Package tested programs and checksum
+      - name: Prepare separate tested binaries and checksums
         id: package
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         run: bash .github/scripts/package.sh
@@ -41,7 +40,7 @@ jobs:
           name: ${{ steps.package.outputs.artifact }}
           path: release/*
           if-no-files-found: error
-          compression-level: 0
+          compression-level: 3
           retention-days: 30
   publish:
     needs: ubuntu
@@ -64,5 +63,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.ubuntu.outputs.tag }}
-          PACKAGE: ${{ needs.ubuntu.outputs.package }}
         run: bash .github/scripts/publish.sh
