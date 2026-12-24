@@ -1,0 +1,24 @@
+# Changelog
+
+Releases sind über ihre Tags eindeutig dem jeweiligen Quellstand und CI-Lauf zugeordnet. Änderungen an der Dokumentation allein erzeugen keine neuen Binärdateien.
+
+## In Entwicklung — HandBrake 1.12.0 / Essential 4.3.1-fast
+
+Noch nicht veröffentlicht. [CI-Build 5.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51676731643) wurde nicht erfolgreich abgeschlossen; kein Essential-Release erzeugt.
+
+- Wechsel von SVT-AV1-PSYEX 3.0.2-B auf SVT-AV1-Essential 4.3.1-fast bei HandBrake 1.12.0.
+- AV1-Ausgabe ausschließlich in 10 Bit; 8- und 10-Bit-Eingaben werden unterstützt. Interne Encoder-ID `svt_av1_10bit` bleibt erhalten.
+- Separates GTK-Konfigurationsverzeichnis `ghb-essential`; bisherige PSYEX-Einstellungen bleiben unabhängig.
+- Encodername und Versionsmeldung aktualisiert; inkompatible PSYEX-Parameter werden nicht übernommen. Numerischer Parser unverändert.
+- CI erweitert: Locale-Tests, AV1-Dekodierung, SIMD, Negativtests und MKV/AAC-Passthrough.
+- Geplantes Release-Format: einzelne native Ubuntu-26.04-Binärdateien und `sha256.txt`.
+
+## [1.12.0 / PSYEX 3.0.2-B — Build 4.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases/tag/v1.12.0-psyex3.0.2-B-build.4.1) — 2026-12-24
+
+- Zielplattform auf Ubuntu 26.04 LTS (amd64) umgestellt.
+- GTK und CLI als einzelne Binärdateien mit `SHA256SUMS` veröffentlicht; kein Programmarchiv nötig.
+
+## [1.12.0 / PSYEX 3.0.2-B — Build 2.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases/tag/v1.12.0-psyex3.0.2-B-build.2.1) — 2026-12-24
+
+- HandBrake 1.12.0 mit festgelegtem PSYEX-Quellstand, Ubuntu 24.04 amd64.
+- Versionierte automatische Veröffentlichung des GUI-/CLI-Archivs mit SHA-256-Prüfsumme nach Build und Tests.

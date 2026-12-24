@@ -46,21 +46,13 @@ done <<< "$releases"
 if [[ $existing != false ]]; then
     if [[ $existing == none ]]; then
         cat > "$tmp/notes.md" <<NOTES
-Automatisch nach bestandenem Ubuntu-Build veröffentlicht.
+**HandBrake $HANDBRAKE_VERSION · SVT-AV1-Essential $ESSENTIAL_VERSION · Ubuntu $UBUNTU_VERSION LTS (amd64)**
 
-- HandBrake $HANDBRAKE_VERSION
-- SVT-AV1-Essential $ESSENTIAL_VERSION ([Encoder-Quellstand](https://github.com/nekotrix/SVT-AV1-Essential/tree/$ESSENTIAL_TAG))
-- Ubuntu / Xubuntu $UBUNTU_VERSION LTS, x86-64
-- Build $build, Versuch $attempt
-- [Build und Testergebnisse]($GITHUB_SERVER_URL/$repo/actions/runs/$GITHUB_RUN_ID)
-- [Quellstand und Patch]($GITHUB_SERVER_URL/$repo/tree/$GITHUB_SHA)
+- \`$gui\` — GTK-Oberfläche
+- \`$cli\` — Kommandozeile
+- \`sha256.txt\` — SHA-256-Prüfsummen
 
-Beide Ubuntu-Programme stehen unter **Assets** als einzelne native Binärdateien zur Verfügung. Kein separates Programmarchiv nötig.
-- \`$gui\` – GTK-Oberfläche.
-- \`$cli\` – Kommandozeile.
-- \`sha256.txt\` – Prüfsummen beider Dateien.
-
-Nach dem Herunterladen (GitHub überträgt keine Ausführungsrechte):
+GUI starten (im Download-Ordner):
 
 \`\`\`bash
 sha256sum --ignore-missing -c sha256.txt &&
@@ -68,16 +60,9 @@ chmod +x "$gui" &&
 LC_ALL=C.UTF-8 ./$gui
 \`\`\`
 
-| SHA-256 | Datei |
-| --- | --- |
-$(awk '{printf "| %s | %s |\n", $1, $2}' sha256.txt)
+AV1-10-Bit-Ausgabe; 8- und 10-Bit-Eingaben. Automatisierte Programmstart-, Encode-/Decode-, Locale- und AAC-Passthrough-Tests bestanden. Kein interaktiver GUI- oder Hardwaretest.
 
-Für die CLI entsprechend \`chmod +x "$cli"\` und \`./$cli --version\` verwenden.
-
-Die angebotenen Source-Code-Archive gehören zu GitHub und sind keine Programm-Downloads.
-Die Laufzeitabhängigkeiten und Hinweise stehen in der [README]($GITHUB_SERVER_URL/$repo/blob/$GITHUB_SHA/README.md).
-
-Automatisch geprüft wurden Programmstart, Essential-Version, AV1-10-Bit-Ausgabe aus 8- und 10-Bit-Eingaben unter C- und deutscher Locale einschließlich Dekodierung sowie die Ablehnung eines ungültigen Encoderparameters. Zusätzlich wurde ein 1920x1022-MKV-Profil mit AAC-Passthrough getestet. Keine automatische Übernahme alter PSYEX-Warteschlangen; kein interaktiver GUI- oder Hardwaretest.
+[Changelog]($GITHUB_SERVER_URL/$repo/blob/main/CHANGELOG.md) · [Installation und Kompatibilität]($GITHUB_SERVER_URL/$repo/blob/main/README.md) · [Quellstand]($GITHUB_SERVER_URL/$repo/tree/$GITHUB_SHA) · [Encoder](https://github.com/nekotrix/SVT-AV1-Essential/tree/$ESSENTIAL_TAG) · [CI-Lauf]($GITHUB_SERVER_URL/$repo/actions/runs/$GITHUB_RUN_ID)
 NOTES
         gh release create "$tag" --repo "$repo" --target "$GITHUB_SHA" --draft \
             --title "HandBrake $HANDBRAKE_VERSION · Essential $ESSENTIAL_VERSION · Ubuntu $UBUNTU_VERSION · Build $build.$attempt" \
