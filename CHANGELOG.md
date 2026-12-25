@@ -7,6 +7,7 @@ Releases sind über ihre Tags eindeutig dem jeweiligen Quellstand und CI-Lauf zu
 <!-- build-history:start -->
 | GitHub-Lauf | Ergebnis | Build / Validate / Publish | Release |
 | --- | --- | --- | --- |
+| [9.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51841356179/attempts/1) | fehlgeschlagen | bestanden / bestanden / fehlgeschlagen | Kein zugeordneter Release |
 | [8.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51838400590/attempts/1) | fehlgeschlagen | bestanden / fehlgeschlagen / übersprungen | Kein zugeordneter Release |
 | [7.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51755748437/attempts/1) | bestanden | bestanden / bestanden / bestanden | [v1.12.0-essential4.3.1-fast-build.7.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.7.1) (verifiziert) |
 | [6.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51726385118/attempts/1) | fehlgeschlagen | bestanden / fehlgeschlagen / übersprungen | Kein zugeordneter Release |
