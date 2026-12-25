@@ -20,12 +20,13 @@ Releases sind über ihre Tags eindeutig dem jeweiligen Quellstand und CI-Lauf zu
 - Workflow-Baum vor dem Kompilieren und unmittelbar vor der Tag-Erstellung prüfen. GitHub-Tag erst nach bestandener QA exakt auf den geprüften Commit setzen; Release-Entwurf ausschließlich für den verifizierten Tag erstellen.
 - Unveränderte Qualitäts-Gates, keine zusätzlichen Token-Rechte und keine automatischen Build-Trigger. Eigener manuell startbarer Live-Preflight für die Tag-/Entwurfstransaktion ohne Kompilierung.
 - Dokumentationszuordnung über den tatsächlich aufgelösten Git-Tag statt des potenziell abweichenden API-Feldes `target_commitish`.
+- [Live-Preflight 1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51849176013) erfolgreich: 11 Release-Regressions- und 7 Dokumentationstests, echter GitHub-Actions-Token mit `contents: write`, exakte Tag-Erstellung, Entwurf, Upload und bytegenauer Download; Testobjekte vollständig entfernt, Latest 7.3 und die drei ursprünglichen Assets unverändert. Die endgültige Promotion eines produktiven Releases wurde offline getestet; der Live-Preflight publiziert absichtlich keinen Release.
 
 ## [Build 7.3](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.7.3) — 2026-12-25
 
 - CI 9.1: Kompilierung und sämtliche erweiterten Qualitäts-Gates bestanden. In den drei RF30-Szenarien keine SSIM- oder PSNR-Abweichung zu Build 7.1.
 - Automatischer Publish scheiterte mit HTTP 403; auch der isolierte Wiederholungsversuch 9.2 schlug fehl. Release aus den unveränderten geprüften Artefakten manuell wiederhergestellt, SHA-256 von Archiv und allen Release-Assets abgeglichen, Quellcommit und Latest-Status verifiziert. Kein neuer Build.
-- Die konkrete Ursache des GitHub-403 bleibt offen; die automatische Release-Logik wurde nicht als repariert gewertet.
+- Die anschließende Ursachenanalyse hat den Workflow-Wechsel zwischen dem Build-Commit und `main` als Ursache identifiziert; siehe Release-Prozess oben.
 
 ### Korrektur des Prüfverfahrens nach CI-Lauf 8.1
 
