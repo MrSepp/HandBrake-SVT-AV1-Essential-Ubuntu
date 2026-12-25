@@ -2,6 +2,24 @@
   {
     "run_id": 51841356179,
     "run_number": 9,
+    "attempt": 2,
+    "head_sha": "39453fcab57a71825a36a6d7279c5200d858a54c",
+    "completed_at": "2026-12-25T20:43:46Z",
+    "conclusion": "failure",
+    "jobs": {
+      "publish": "failure",
+      "validate": "success",
+      "build": "success"
+    },
+    "failed_steps": [
+      "publish: Publish versioned release and verify assets"
+    ],
+    "release_tag": null,
+    "release_verified": false
+  },
+  {
+    "run_id": 51841356179,
+    "run_number": 9,
     "attempt": 1,
     "head_sha": "39453fcab57a71825a36a6d7279c5200d858a54c",
     "completed_at": "2026-12-25T20:36:59Z",
