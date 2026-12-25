@@ -1,7 +1,7 @@
-appstream autoconf automake build-essential bzip2 ca-certificates clang cmake curl
-ffmpeg gettext git locales libass-dev libbz2-dev libdrm-dev libfontconfig-dev libfreetype-dev
+appstream autoconf automake build-essential bzip2 ca-certificates ccache clang cmake curl dbus-x11
+ffmpeg fonts-dejavu-core gdb gettext git locales libass-dev libbz2-dev libdrm-dev libfontconfig-dev libfreetype-dev
 libfribidi-dev libglib2.0-dev libgtk-4-dev libharfbuzz-dev libjansson-dev liblzma-dev
 libmp3lame-dev libnuma-dev libogg-dev libopus-dev libsamplerate0-dev libspeex-dev
 libssl-dev libtheora-dev libtool libtool-bin libturbojpeg0-dev libva-dev libvorbis-dev
 libvpx-dev libx264-dev libxml2-dev llvm m4 make meson nasm ninja-build patch
-pkg-config python3 tar xauth xvfb xz-utils zlib1g-dev
+pkg-config python3 tar x11-utils xauth xvfb xz-utils zlib1g-dev

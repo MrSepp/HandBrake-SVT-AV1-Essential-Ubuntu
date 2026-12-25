@@ -1,0 +1,61 @@
+--- a/Source/Lib/Codec/enc_dec_process.c
++++ b/Source/Lib/Codec/enc_dec_process.c
+@@ -51,10 +51,21 @@
+     }
+ }
+ 
++// ModeDecisionContext embeds explicitly aligned SIMD data. The ordinary
++// object allocator does not guarantee its alignment. Pair the aligned
++// allocation with the matching deallocator, including partial construction.
++static void delete_mode_decision_context(ModeDecisionContext **ctx) {
++    if (*ctx) {
++        if ((*ctx)->dctor)
++            (*ctx)->dctor(*ctx);
++        EB_FREE_ALIGNED(*ctx);
++    }
++}
++
+ static void enc_dec_context_dctor(EbPtr p) {
+     EbThreadContext* thread_ctx = (EbThreadContext*)p;
+     EncDecContext*   obj        = (EncDecContext*)thread_ctx->priv;
+-    EB_DELETE(obj->md_ctx);
++    delete_mode_decision_context(&obj->md_ctx);
+     EB_DELETE(obj->input_sample16bit_buffer);
+     EB_FREE_ARRAY(obj);
+ }
+@@ -100,18 +111,23 @@
+                });
+     }
+     // Mode Decision Context
+-    EB_NEW(ed_ctx->md_ctx,
+-           svt_aom_mode_decision_context_ctor,
+-           scs,
+-           color_format,
+-           scs->super_block_size,
+-           static_config->enc_mode,
+-           scs->max_block_cnt,
+-           static_config->encoder_bit_depth,
+-           0,
+-           0,
+-           enable_hbd_mode_decision == DEFAULT ? 2 : enable_hbd_mode_decision,
+-           scs->seq_qp_mod);
++    _Static_assert(ALVALUE >= _Alignof(ModeDecisionContext), "ModeDecisionContext alignment");
++    EB_CALLOC_ALIGNED_ARRAY(ed_ctx->md_ctx, 1);
++    EbErrorType err = svt_aom_mode_decision_context_ctor(ed_ctx->md_ctx,
++                                                        scs,
++                                                        color_format,
++                                                        scs->super_block_size,
++                                                        static_config->enc_mode,
++                                                        scs->max_block_cnt,
++                                                        static_config->encoder_bit_depth,
++                                                        0,
++                                                        0,
++                                                        enable_hbd_mode_decision == DEFAULT ? 2 : enable_hbd_mode_decision,
++                                                        scs->seq_qp_mod);
++    if (err != EB_ErrorNone) {
++        delete_mode_decision_context(&ed_ctx->md_ctx);
++        return err;
++    }
+ 
+     if (enable_hbd_mode_decision) {
+         ed_ctx->md_ctx->input_sample16bit_buffer = ed_ctx->input_sample16bit_buffer;

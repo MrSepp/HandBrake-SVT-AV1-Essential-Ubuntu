@@ -11,9 +11,73 @@ concurrency:
   group: ubuntu-psyex-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  ubuntu:
+  build:
     runs-on: ubuntu-26.04
     timeout-minutes: 120
+    outputs:
+      candidate: ${{ steps.candidate.outputs.name }}
+    env:
+      CCACHE_MAXSIZE: 1G
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Install build dependencies and record toolchain
+        id: toolchain
+        run: |
+          mkdir -p diagnostics
+          echo "CCACHE_DIR=$RUNNER_TEMP/hb-ccache" >> "$GITHUB_ENV"
+          echo "ARCHIVE_CACHE=$RUNNER_TEMP/hb-archives" >> "$GITHUB_ENV"
+          cat /etc/os-release
+          gcc --version
+          sudo apt-get update
+          xargs sudo apt-get install -y --no-install-recommends < dependencies.txt
+          rustc --version && cargo --version
+          ldd --version
+          dpkg-query -W -f='${Package}\t${Version}\n' | sort > diagnostics/build-packages.log
+          fingerprint=$( { gcc --version; rustc -Vv; cargo --version; cat diagnostics/build-packages.log; } | sha256sum | cut -d' ' -f1 )
+          echo "fingerprint=$fingerprint" >> "$GITHUB_OUTPUT"
+          cat diagnostics/build-packages.log
+      - name: Cache checked upstream archives
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ env.ARCHIVE_CACHE }}
+          key: hb-archives-${{ hashFiles('prepare.sh', 'versions.env') }}
+      - name: Cache compiler objects
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: hb-ccache-26.04-amd64-${{ steps.toolchain.outputs.fingerprint }}-${{ hashFiles('build.sh', 'prepare.sh', 'essential.patch', 'svt-alignment.patch', 'versions.env', 'dependencies.txt') }}
+          restore-keys: |
+            hb-ccache-26.04-amd64-${{ steps.toolchain.outputs.fingerprint }}-
+      - name: Cache downloaded Rust crates
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.cargo/registry/cache
+          key: hb-rust-crates-${{ steps.toolchain.outputs.fingerprint }}-${{ hashFiles('prepare.sh', 'versions.env') }}
+      - name: Compile both native programs
+        run: bash build.sh --compile-only
+      - name: Prepare candidate and checksums
+        id: candidate
+        run: |
+          (cd candidate && sha256sum ghb HandBrakeCLI > sha256.txt)
+          echo "name=candidate-ubuntu-amd64-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      - name: Retain private compiled candidate
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.candidate.outputs.name }}
+          path: candidate/*
+          if-no-files-found: error
+          compression-level: 1
+          retention-days: 7
+
+  validate:
+    needs: build
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
     outputs:
       tag: ${{ steps.package.outputs.tag }}
       artifact: ${{ steps.package.outputs.artifact }}
@@ -21,17 +85,37 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - name: Install build and test dependencies
+      - name: Download exact compiled candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT: ${{ needs.build.outputs.candidate }}
         run: |
-          cat /etc/os-release
-          gcc --version
-          sudo apt-get update
-          xargs sudo apt-get install -y --no-install-recommends < dependencies.txt
-          sudo locale-gen de_DE.UTF-8
-          rustc --version
-          cargo --version
-      - name: Build and verify both Ubuntu programs
-        run: bash build.sh
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "$ARTIFACT" --dir candidate
+          (cd candidate && diff -u sha256.txt <(sha256sum ghb HandBrakeCLI))
+          chmod 755 candidate/ghb candidate/HandBrakeCLI
+          mkdir diagnostics
+      - name: Validate in a clean Ubuntu 26.04 runtime
+        run: |
+          docker pull ubuntu:26.04
+          image=$(docker image inspect ubuntu:26.04 --format '{{index .RepoDigests 0}}')
+          echo "Runtime image: $image" | tee diagnostics/runtime-image.log
+          docker run --rm --cap-add=SYS_PTRACE \
+            -v "$GITHUB_WORKSPACE:/repo:ro" \
+            -v "$GITHUB_WORKSPACE/diagnostics:/diagnostics" \
+            "$image" bash /repo/.github/scripts/runtime.sh
+          (cd candidate && diff -u sha256.txt <(sha256sum ghb HandBrakeCLI))
+          mkdir dist
+          install -m 755 candidate/ghb candidate/HandBrakeCLI dist/
+      - name: Retain diagnostics if validation failed
+        if: failure() && !cancelled()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: diagnostic-ubuntu-amd64-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            diagnostics/
+          if-no-files-found: warn
+          compression-level: 1
+          retention-days: 3
       - name: Prepare separate tested binaries and checksums
         id: package
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
@@ -46,7 +130,7 @@ jobs:
           compression-level: 3
           retention-days: 30
   publish:
-    needs: ubuntu
+    needs: validate
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-26.04
     timeout-minutes: 15
@@ -60,10 +144,10 @@ jobs:
       - name: Download successful build
         env:
           GH_TOKEN: ${{ github.token }}
-          ARTIFACT: ${{ needs.ubuntu.outputs.artifact }}
+          ARTIFACT: ${{ needs.validate.outputs.artifact }}
         run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "$ARTIFACT" --dir release
       - name: Publish versioned release and verify assets
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.ubuntu.outputs.tag }}
+          TAG: ${{ needs.validate.outputs.tag }}
         run: bash .github/scripts/publish.sh

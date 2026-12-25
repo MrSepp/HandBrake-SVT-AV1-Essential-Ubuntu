@@ -10,10 +10,17 @@ cd -- "$dest"
 fetch() {
     if [[ -n ${ARCHIVES:-} ]]; then
         cp -- "$ARCHIVES/$1" "$1"
+    elif [[ -n ${ARCHIVE_CACHE:-} && -f "$ARCHIVE_CACHE/$1" ]] &&
+         (cd "$ARCHIVE_CACHE" && printf '%s  %s\n' "$3" "$1" | sha256sum --check --status); then
+        cp -- "$ARCHIVE_CACHE/$1" "$1"
     else
         curl --fail --location --silent --show-error --retry 4 --proto '=https' --proto-redir '=https' -o "$1" "$2"
     fi
     printf '%s  %s\n' "$3" "$1" | sha256sum --check -
+    if [[ -n ${ARCHIVE_CACHE:-} ]]; then
+        mkdir -p -- "$ARCHIVE_CACHE"
+        cp -- "$1" "$ARCHIVE_CACHE/$1"
+    fi
 }
 archive="SVT-AV1-Essential-${ESSENTIAL_TAG#v}.tar.gz"
 fetch source.tar.bz2 "https://github.com/HandBrake/HandBrake/releases/download/$HANDBRAKE_VERSION/HandBrake-$HANDBRAKE_VERSION-source.tar.bz2" 333af0e30046b5e1e1d5cdd81973f1fdb2a76a2265a85590d5cc74126369bd21
@@ -26,3 +33,4 @@ mkdir -p src/download
 mv "$archive" "src/download/$archive"
 tar xzf cc.tar.gz -C tools cargo-capi cargo-cbuild cargo-cinstall
 patch -d src -p1 --batch --forward --fuzz=0 < "$here/essential.patch"
+install -m 644 "$here/svt-alignment.patch" src/contrib/svt-av1/A03-essential-alignment.patch

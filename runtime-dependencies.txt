@@ -1,0 +1,4 @@
+libgtk-4-1 libglib2.0-0t64 libpango-1.0-0 libgdk-pixbuf-2.0-0
+libjansson4 libass9 libvpx12 liblzma5 libspeex1 libmp3lame0 libopus0
+libva-drm2 zlib1g libdrm2 libstdc++6 libgcc-s1 libva2 libbz2-1.0 libturbojpeg0
+libxml2-16 libtheora1 libtheoradec2 libtheoraenc2 libvorbis0a libvorbisenc2 libx264-165 libnuma1

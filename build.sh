@@ -15,22 +15,35 @@ command -v rustc >/dev/null
 jobs=${JOBS:-$(nproc)}
 [[ $jobs =~ ^[1-9][0-9]*$ ]] || exit 2
 if (( jobs > 6 )); then jobs=6; fi
+mode=${1:-}
+[[ -z $mode || $mode == --compile-only ]]
 out="$here/dist"
+[[ $mode != --compile-only ]] || out="$here/candidate"
 if [[ -e "$out" ]]; then echo "Ziel existiert bereits: $out. Vor einem neuen Lauf umbenennen." >&2; exit 1; fi
 work=$(mktemp -d "${TMPDIR:-/tmp}/handbrake-essential.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 bash "$here/prepare.sh" "$work/build"
 export PATH="$work/build/tools:$PATH"
 export CARGO_BUILD_JOBS="$jobs"
+if command -v ccache >/dev/null && [[ -d /usr/lib/ccache ]]; then
+    export PATH="/usr/lib/ccache:$PATH"
+    export CCACHE_BASEDIR="$work/build" CCACHE_COMPILERCHECK=content
+    ccache --show-stats
+fi
 cd "$work/build/src"
 ./configure --enable-qsv --enable-gtk --enable-libdovi --disable-nvenc --disable-nvdec --lto=off
 for feature in gtk qsv libdovi; do
     grep -Eq "^FEATURE[.]${feature}[[:space:]]*=[[:space:]]*1$" build/GNUmakefile
 done
-make -C build -j"$jobs"
+# Keep optimized SVT line tables for crash diagnostics. Do not select a Debug
+# build (which would alter the encoder optimization settings).
+make -C build -j"$jobs" GCC.args.strip=
+if command -v ccache >/dev/null; then ccache --show-stats; fi
 mkdir "$work/bin"
 install -m 755 build/gtk/src/ghb build/HandBrakeCLI "$work/bin/"
-bash "$here/test.sh" "$work/bin"
+if [[ $mode != --compile-only ]]; then
+    bash "$here/test.sh" "$work/bin"
+fi
 mkdir "$out"
 install -m 755 "$work/bin/ghb" "$work/bin/HandBrakeCLI" "$out/"
 (cd "$out" && sha256sum ghb HandBrakeCLI)

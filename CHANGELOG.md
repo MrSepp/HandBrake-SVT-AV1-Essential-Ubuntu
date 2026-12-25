@@ -2,16 +2,20 @@
 
 Releases sind über ihre Tags eindeutig dem jeweiligen Quellstand und CI-Lauf zugeordnet. Änderungen an der Dokumentation allein erzeugen keine neuen Binärdateien.
 
-## In Entwicklung — HandBrake 1.12.0 / Essential 4.3.1-fast
+## HandBrake 1.12.0 / Essential 4.3.1-fast
 
-Noch nicht veröffentlicht. [CI-Build 5.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51676731643) wurde nicht erfolgreich abgeschlossen; kein Essential-Release erzeugt.
+[CI-Build 5.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51676731643) wurde nicht erfolgreich abgeschlossen; kein Release aus diesem Lauf. Versionsstatus: [Releases](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases).
 
+- Korrektur der Speicher-Ausrichtung von ModeDecisionContext mit gepaarter Allokation/Freigabe in Essential.
+- CI: getrennte Kompilierung, saubere Ubuntu-26.04-Laufzeitprüfung, optimierte Encoder-Symbole und Backtrace bei Abstürzen, private Diagnose-Artefakte.
+- Erweiterte Release-Gates für ABI, GTK-Fenster, beide SIMD-Pfade, HDR10, Film Grain, tatsächliche VFR-Zeitstempel sowie AAC-Paketinhalt. Prüfung hochgeladener Assets vor Veröffentlichungsfreigabe.
+- Cache für geprüfte Quellarchive, Compilerobjekte und Rust-Crate-Archive.
 - Wechsel von SVT-AV1-PSYEX 3.0.2-B auf SVT-AV1-Essential 4.3.1-fast bei HandBrake 1.12.0.
 - AV1-Ausgabe ausschließlich in 10 Bit; 8- und 10-Bit-Eingaben werden unterstützt. Interne Encoder-ID `svt_av1_10bit` bleibt erhalten.
 - Separates GTK-Konfigurationsverzeichnis `ghb-essential`; bisherige PSYEX-Einstellungen bleiben unabhängig.
 - Encodername und Versionsmeldung aktualisiert; inkompatible PSYEX-Parameter werden nicht übernommen. Numerischer Parser unverändert.
 - CI erweitert: Locale-Tests, AV1-Dekodierung, SIMD, Negativtests und MKV/AAC-Passthrough.
-- Geplantes Release-Format: einzelne native Ubuntu-26.04-Binärdateien und `sha256.txt`.
+- Release-Format: einzelne native Ubuntu-26.04-Binärdateien und `sha256.txt`.
 
 ## [1.12.0 / PSYEX 3.0.2-B — Build 4.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases/tag/v1.12.0-psyex3.0.2-B-build.4.1) — 2026-12-24
 

@@ -12,9 +12,9 @@ Inoffizielle native HandBrake-Builds mit SVT-AV1-Essential für Ubuntu/Xubuntu 2
 
 ## Download und Start
 
-Der Entwicklungszweig verwendet Essential; ein erster Essential-Release steht noch aus. Der letzte veröffentlichte Ubuntu-26.04-Build ist [PSYEX 3.0.2-B / Build 4.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases/tag/v1.12.0-psyex3.0.2-B-build.4.1). Der aktuelle CI-Status ist unter [Actions](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions) einsehbar.
+Die verfügbaren Essential-Builds sind unter [Releases](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases) zu finden. Historische Rückfalloption: [PSYEX 3.0.2-B / Build 4.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases/tag/v1.12.0-psyex3.0.2-B-build.4.1). Der aktuelle CI-Status ist unter [Actions](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions) einsehbar.
 
-Sobald ein Essential-Release verfügbar ist, stehen unter [Releases](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases) folgende Assets bereit:
+Jeder erfolgreiche Essential-Release enthält folgende Assets:
 
 - `ghb-…-ubuntu26.04-amd64` — GTK-Oberfläche
 - `HandBrakeCLI-…-ubuntu26.04-amd64` — Kommandozeile
@@ -40,7 +40,7 @@ Für die CLI entsprechend den Dateinamen `HandBrakeCLI-…` verwenden. Die von G
 
 ## Releases
 
-Tags: `v<HandBrake>-essential<Encoder>-build.<Lauf>.<Versuch>`. Quellstände und Prüfsummen sind festgelegt. Releases werden nach erfolgreichen automatisierten Build- und Funktionstests erzeugt. Bestehende veröffentlichte Assets werden nicht überschrieben; ältere PSYEX-Releases bleiben unter ihren bisherigen Tags verfügbar.
+Tags: `v<HandBrake>-essential<Encoder>-build.<Lauf>.<Versuch>`. Quellstände und Prüfsummen sind festgelegt. Releases werden erst nach erfolgreicher Kompilierung, unabhängigen Tests in einer sauberen Ubuntu-26.04-Laufzeitumgebung und Prüfung der Release-Assets erzeugt. Bestehende veröffentlichte Assets werden nicht überschrieben; ältere PSYEX-Releases bleiben unter ihren bisherigen Tags verfügbar.
 
 ## Herkunft und Lizenz
 

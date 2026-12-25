@@ -25,6 +25,10 @@ trap 'rm -rf -- "$tmp"' EXIT
 
 # Keep a newer successful build Latest even if an old workflow is re-run.
 # Fetch all releases, including any interrupted draft publication.
+# Do not create a release for an existing tag pointing anywhere else.
+tag_sha=$(gh api "repos/$repo/git/matching-refs/tags/$tag" |
+    jq -r --arg ref "refs/tags/$tag" '.[] | select(.ref == $ref) | .object.sha')
+[[ -z $tag_sha || $tag_sha == "$GITHUB_SHA" ]]
 releases=$(gh api --paginate "repos/$repo/releases?per_page=100" --jq '.[] | [.tag_name, .draft, .prerelease, .target_commitish] | @tsv')
 latest=true
 existing=none
@@ -43,6 +47,21 @@ while IFS=$'\t' read -r other draft prerelease target; do
     fi
 done <<< "$releases"
 
+verify_assets() {
+    local expected_draft=$1 target_dir=$2
+    mkdir "$target_dir"
+    gh release view "$tag" --repo "$repo" --json isDraft,assets,targetCommitish |
+        jq -e --argjson draft "$expected_draft" --arg commit "$GITHUB_SHA" --arg gui "$gui" --arg cli "$cli" '
+            .isDraft == $draft and
+            (if $draft then .targetCommitish == $commit else true end) and
+            ([.assets[].name] | sort) == ([$gui,$cli,"sha256.txt"] | sort)
+        ' >/dev/null
+    gh release download "$tag" --repo "$repo" --pattern "$gui" --pattern "$cli" --pattern sha256.txt --dir "$target_dir"
+    cmp "$gui" "$target_dir/$gui"
+    cmp "$cli" "$target_dir/$cli"
+    cmp sha256.txt "$target_dir/sha256.txt"
+}
+
 if [[ $existing != false ]]; then
     if [[ $existing == none ]]; then
         cat > "$tmp/notes.md" <<NOTES
@@ -60,7 +79,7 @@ chmod +x "$gui" &&
 LC_ALL=C.UTF-8 ./$gui
 \`\`\`
 
-AV1-10-Bit-Ausgabe; 8- und 10-Bit-Eingaben. Automatisierte Programmstart-, Encode-/Decode-, Locale- und AAC-Passthrough-Tests bestanden. Kein interaktiver GUI- oder Hardwaretest.
+AV1-10-Bit-Ausgabe; 8- und 10-Bit-Eingaben. Getestet in sauberer Ubuntu-26.04-Laufzeitumgebung: GTK-Start, CLI, AVX2 und automatisches SIMD, Locale, Encode/Decode, HDR10, Film Grain, VFR und AAC-Passthrough. Kein interaktiver GUI-, Hardware- oder Langzeittest.
 
 [Changelog]($GITHUB_SERVER_URL/$repo/blob/main/CHANGELOG.md) · [Installation und Kompatibilität]($GITHUB_SERVER_URL/$repo/blob/main/README.md) · [Quellstand]($GITHUB_SERVER_URL/$repo/tree/$GITHUB_SHA) · [Encoder](https://github.com/nekotrix/SVT-AV1-Essential/tree/$ESSENTIAL_TAG) · [CI-Lauf]($GITHUB_SERVER_URL/$repo/actions/runs/$GITHUB_RUN_ID)
 NOTES
@@ -70,16 +89,12 @@ NOTES
     fi
     # Only an unpublished draft may be repaired. Published files are never overwritten.
     gh release upload "$tag" "$gui" "$cli" sha256.txt --repo "$repo" --clobber
+    verify_assets true "$tmp/draft"
     gh release edit "$tag" --repo "$repo" --draft=false --latest="$latest"
 fi
 
 # Check the actual published tag and all three assets. A retry of an already
 # published release verifies the same files without modifying the release.
 [[ $(gh api "repos/$repo/git/ref/tags/$tag" --jq .object.sha) == "$GITHUB_SHA" ]]
-gh release view "$tag" --repo "$repo" --json isDraft,assets,url \
-    --jq 'if .isDraft or ([.assets[].name] | length != 3) then error("Release is incomplete") else .url end'
-gh release download "$tag" --repo "$repo" --pattern "$gui" --pattern "$cli" --pattern sha256.txt --dir "$tmp"
-cmp "$gui" "$tmp/$gui"
-cmp "$cli" "$tmp/$cli"
-cmp sha256.txt "$tmp/sha256.txt"
+verify_assets false "$tmp/published"
 printf '[GitHub Release %s](%s/%s/releases/tag/%s)\n' "$tag" "$GITHUB_SERVER_URL" "$repo" "$tag" >> "$GITHUB_STEP_SUMMARY"

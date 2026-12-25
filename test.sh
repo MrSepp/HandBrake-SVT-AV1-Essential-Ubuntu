@@ -6,7 +6,17 @@ here=$(cd -- "$(dirname -- "$0")" && pwd)
 source "$here/versions.env"
 bin=$(realpath "${1:?expected a directory with ghb and HandBrakeCLI}")
 tmp=$(mktemp -d)
-trap 'rm -rf -- "$tmp"' EXIT
+cleanup() {
+    local status=$?
+    if [[ -n ${TEST_LOG_DIR:-} ]]; then
+        mkdir -p "$TEST_LOG_DIR"
+        find "$tmp" -maxdepth 1 -type f \( -name '*.log' -o -name '*.deps' \) \
+            -exec cp -- {} "$TEST_LOG_DIR/" \; || true
+    fi
+    rm -rf -- "$tmp"
+    return "$status"
+}
+trap cleanup EXIT
 cd "$tmp"
 export XDG_CONFIG_HOME="$tmp/config" XDG_CACHE_HOME="$tmp/cache" LC_ALL=C.UTF-8
 mkdir "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME"
@@ -18,11 +28,35 @@ for app in ghb HandBrakeCLI; do
     ldd "$bin/$app" > "$app.deps"
     echo "Runtime dependencies of $app:"
     cat "$app.deps"
-    readelf -d "$bin/$app" | grep NEEDED
+    readelf -W -d "$bin/$app" > "$app.dynamic.log"
+    readelf -W --version-info "$bin/$app" > "$app.versions.log"
+    readelf -W -n "$bin/$app" > "$app.notes.log"
+    cat "$app.dynamic.log" "$app.versions.log" "$app.notes.log"
+    if grep -E '\((RPATH|RUNPATH)\)' "$app.dynamic.log" ||
+       grep -E 'x86 ISA needed:.*x86-64-v4' "$app.notes.log"; then exit 1; fi
+    max_glibc=$(grep -oE 'GLIBC_[0-9]+(\.[0-9]+)+' "$app.versions.log" | sed 's/GLIBC_//' | sort -Vu | tail -1)
+    [[ -n $max_glibc && $(printf '%s\n' 2.43 "$max_glibc" | sort -V | tail -1) == 2.43 ]]
+    ldd -r "$bin/$app" > "$app.relocations.log"
+    if grep -Ei 'not found|undefined symbol' "$app.relocations.log"; then exit 1; fi
     if grep -Ei 'not found|libSvtAv1Enc' "$app.deps"; then exit 1; fi
 done
 timeout 30 xvfb-run -a "$bin/ghb" --help > ghb-help
 grep -F -- '--preset' ghb-help
+# Opening a real GTK window checks resources and display initialization.
+# End the process after observing the window, not simply after --help.
+# shellcheck disable=SC2016
+GDK_BACKEND=x11 GSK_RENDERER=cairo timeout 40 xvfb-run -a dbus-run-session -- bash -c '
+    "$1" &
+    child=$!
+    trap "kill \$child 2>/dev/null || true; wait \$child 2>/dev/null || true" EXIT
+    for _ in $(seq 1 25); do
+        kill -0 "$child" || exit 1
+        xwininfo -root -tree > windows.log
+        if grep -qi "HandBrake" windows.log; then exit 0; fi
+        sleep 1
+    done
+    exit 1
+' _ "$bin/ghb" > ghb-window.log 2>&1 || { cat ghb-window.log; cat windows.log 2>/dev/null || true; exit 1; }
 LC_ALL=de_DE.UTF-8 timeout 30 xvfb-run -a "$bin/ghb" --help > ghb-help-de
 "$bin/HandBrakeCLI" --version | tee cli-version
 grep -Fx "HandBrake $HANDBRAKE_VERSION" cli-version
@@ -63,49 +97,127 @@ verify_log() {
     grep -Ei 'asm level selected.*(ss[e0-9]|avx|sse)' "$log"
     if grep -Ei 'error parsing option|Svt\[error\]' "$log"; then exit 1; fi
 }
+run_encode() {
+    local log=$1 seconds=$2 status=0
+    shift 2
+    timeout "$seconds" "$@" >"$log" 2>&1 || status=$?
+    if (( status != 0 )); then
+        cat "$log"
+        echo "Encoder process exit status: $status"
+        if (( status >= 128 && status <= 192 )) && command -v gdb >/dev/null; then
+            # Re-run only the crashing command, never recompile. Keep original
+            # failure status even if address randomization prevents reproduction.
+            timeout 180 gdb --batch --return-child-result \
+                -ex 'set pagination off' -ex 'set debuginfod enabled off' \
+                -ex 'set disable-randomization off' -ex run -ex 'thread apply all bt' \
+                --args "$@" >"$log.backtrace.log" 2>&1 || true
+            cat "$log.backtrace.log"
+        fi
+        return "$status"
+    fi
+}
 for lang in C.UTF-8 de_DE.UTF-8; do
     for depth in 8 10; do
-        input=input.mkv
-        if [[ $depth == 10 ]]; then input=input10.mkv; fi
-        log="$lang-$depth.log"
-        envargs=(LC_ALL="$lang")
-        if [[ $lang == de_DE.UTF-8 ]]; then envargs+=(LD_PRELOAD="$tmp/locale-test.so"); fi
-        # Apply preload ONLY to the CLI, not to the timeout utility.
-        if ! timeout 180 env "${envargs[@]}" "$bin/HandBrakeCLI" "${args[@]}" -i "$input" -e svt_av1_10bit -x "$opts" -o "$lang-$depth.mkv" >"$log" 2>&1; then
-            cat "$log"; exit 1
-        fi
-        verify_log "$log"
-        if [[ $lang == de_DE.UTF-8 ]]; then grep -F 'CI numeric locale: ,' "$log"; fi
-        verify_video "$lang-$depth.mkv" yuv420p10le 48
+        for simd in auto avx2; do
+            input=input.mkv
+            if [[ $depth == 10 ]]; then input=input10.mkv; fi
+            name="$lang-$depth-$simd"
+            envargs=(LC_ALL="$lang")
+            if [[ $lang == de_DE.UTF-8 ]]; then envargs+=(LD_PRELOAD="$tmp/locale-test.so"); fi
+            simdopts=$opts
+            if [[ $simd == avx2 ]]; then simdopts="$opts:asm=avx2"; fi
+            run_encode "$name.log" 180 /usr/bin/env "${envargs[@]}" "$bin/HandBrakeCLI" \
+                "${args[@]}" -i "$input" -e svt_av1_10bit -x "$simdopts" -o "$name.mkv"
+            verify_log "$name.log"
+            if [[ $lang == de_DE.UTF-8 ]]; then grep -F 'CI numeric locale: ,' "$name.log"; fi
+            if [[ $simd == avx2 ]]; then grep -Ei 'asm level selected.*avx2' "$name.log"; fi
+            verify_video "$name.mkv" yuv420p10le 48
+        done
     done
 done
 # The upstream parser is intentionally unchanged. Test a valid fractional
 # Essential option under the documented C locale; old fractional QP scale is
 # now invalid irrespective of locale.
-timeout 180 "$bin/HandBrakeCLI" "${args[@]}" -i input.mkv -e svt_av1_10bit -x "$opts:ac-bias=1.5" -o decimal.mkv >decimal.log 2>&1 || { cat decimal.log; exit 1; }
+run_encode decimal.log 180 "$bin/HandBrakeCLI" "${args[@]}" -i input.mkv -e svt_av1_10bit -x "$opts:ac-bias=1.5" -o decimal.mkv
 verify_log decimal.log
 verify_video decimal.mkv yuv420p10le 48
-for opt in 'qp-scale-compress-strength=1.5' 'spy-rd=1'; do
+for opt in 'qp-scale-compress-strength=1.5' 'spy-rd=1' 'hbd-mds=1'; do
     status=0
-    timeout 60 "$bin/HandBrakeCLI" "${args[@]}" -i input.mkv -e svt_av1_10bit -x "$opt" -o bad.mkv >bad.log 2>&1 || status=$?
-    if (( status == 0 || status >= 124 )); then cat bad.log; exit 1; fi
-    grep -F "error parsing option ${opt%%=*}" bad.log
+    timeout 60 "$bin/HandBrakeCLI" "${args[@]}" -i input.mkv -e svt_av1_10bit -x "$opt" -o bad.mkv > "bad-${opt%%=*}.log" 2>&1 || status=$?
+    if (( status == 0 || status >= 124 )); then cat "bad-${opt%%=*}.log"; exit 1; fi
+    grep -F "error parsing option ${opt%%=*}" "bad-${opt%%=*}.log"
     rm -f bad.mkv
 done
 
-# Reproduce the geometry, MKV, VFR, SDR and AAC passthrough of the reported job
-# using only a synthetic test card and silent audio.
+# Film grain synthesis and HDR10 signalling are independent short tests.
+run_encode grain.log 180 "$bin/HandBrakeCLI" "${args[@]}" -i input10.mkv -e svt_av1_10bit \
+    -x 'keyint=250:film-grain=8:film-grain-denoise=0' -o grain.mkv
+verify_log grain.log
+verify_video grain.mkv yuv420p10le 48
+ffmpeg -v info -i grain.mkv -map 0:v:0 -c copy -bsf:v trace_headers -f null - 2> grain-headers.log
+grep -E 'film_grain_params_present.*= 1' grain-headers.log >/dev/null
+grep -E 'apply_grain.*= 1' grain-headers.log >/dev/null
+
+ffmpeg -v error -f lavfi -i 'testsrc2=size=480x272:rate=24:duration=2' \
+    -pix_fmt yuv420p10le -color_primaries bt2020 -color_trc smpte2084 -colorspace bt2020nc \
+    -c:v libx265 -preset ultrafast \
+    -x265-params 'pools=1:frame-threads=1:repeat-headers=1:hdr10=1:colorprim=bt2020:transfer=smpte2084:colormatrix=bt2020nc:master-display=G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(10000000,50):max-cll=1000,400' hdr.mkv 2> hdr-source.log
+ffprobe -v error -select_streams v:0 -show_entries stream=color_space,color_transfer,color_primaries -of default=nw=1 hdr.mkv > hdr-source-colors.log
+grep -Fx color_space=bt2020nc hdr-source-colors.log
+grep -Fx color_transfer=smpte2084 hdr-source-colors.log
+grep -Fx color_primaries=bt2020 hdr-source-colors.log
+run_encode hdr.log 180 "$bin/HandBrakeCLI" "${args[@]}" -i hdr.mkv -e svt_av1_10bit -x "$opts" -o hdr-out.mkv
+verify_log hdr.log
+verify_video hdr-out.mkv yuv420p10le 48
+ffprobe -v error -select_streams v:0 -show_entries stream=color_space,color_transfer,color_primaries -of default=nw=1 hdr-out.mkv > hdr-colors.log
+grep -Fx color_space=bt2020nc hdr-colors.log
+grep -Fx color_transfer=smpte2084 hdr-colors.log
+grep -Fx color_primaries=bt2020 hdr-colors.log
+ffprobe -v error -select_streams v:0 -show_frames -show_entries frame_side_data=side_data_type -of default=nw=1 hdr-out.mkv > hdr-metadata.log
+grep -F 'Mastering display metadata' hdr-metadata.log >/dev/null
+grep -F 'Content light level metadata' hdr-metadata.log >/dev/null
+
+# Actual variable frame durations (40 and 80 ms), not just VFR mode on CFR footage.
 ffmpeg -v error -f lavfi -i 'testsrc2=size=1920x1022:rate=25:duration=4' \
-    -f lavfi -i 'anullsrc=r=48000:cl=stereo' -t 4 -c:v ffv1 -c:a aac real-profile.mkv
-timeout 240 "$bin/HandBrakeCLI" --no-stdin --min-duration 0 -i real-profile.mkv \
+    -f lavfi -i 'sine=frequency=997:sample_rate=48000:duration=5.96' \
+    -vf 'setpts=N+floor(N/2)' -fps_mode vfr -c:v ffv1 -c:a aac real-profile.mkv
+run_encode real-profile.log 420 "$bin/HandBrakeCLI" --no-stdin --min-duration 0 -i real-profile.mkv \
     -e svt_av1_10bit --encoder-preset 4 --encoder-tune vq --encoder-profile main \
     --encoder-level 4.1 -q 30 --vfr --crop-mode none -f av_mkv \
-    -a 1 -E copy:aac -x "$opts:asm=avx2" -o real-profile-out.mkv >real-profile.log 2>&1 || { cat real-profile.log; exit 1; }
+    -a 1 -E copy:aac -x "$opts:asm=avx2" -o real-profile-out.mkv
 verify_log real-profile.log
 grep -Ei "asm level selected.*avx2" real-profile.log
 verify_video real-profile-out.mkv yuv420p10le 100
 ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of default=nw=1 real-profile-out.mkv | grep -Fx codec_name=aac
 grep -i 'AAC Passthru' real-profile.log
-ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of default=nw=1 real-profile-out.mkv > geometry.txt
-grep -Fx width=1920 geometry.txt
-grep -Fx height=1022 geometry.txt
+ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of default=nw=1 real-profile-out.mkv > geometry.log
+grep -Fx width=1920 geometry.log
+grep -Fx height=1022 geometry.log
+python3 - <<'PYTEST'
+import json
+import subprocess
+
+def probe(file, stream, *args):
+    return json.loads(subprocess.check_output(
+        ["ffprobe", "-v", "error", "-select_streams", stream, *args, "-of", "json", file]))
+
+src, dst = "real-profile.mkv", "real-profile-out.mkv"
+def pts(file):
+    frames = probe(file, "v:0", "-show_frames", "-show_entries", "frame=best_effort_timestamp_time")
+    return [round(float(f["best_effort_timestamp_time"]) * 1000) for f in frames["frames"]]
+a, b = pts(src), pts(dst)
+assert len(a) == len(b) == 100
+durations = set(y-x for x,y in zip(a,a[1:]))
+assert len(durations) > 1, durations
+# MKV rounds timestamps to milliseconds. Allow a 2 ms muxing tolerance.
+assert all(abs((x-a[0])-(y-b[0])) <= 2 for x,y in zip(a,b)), "VFR timestamps changed"
+def audio_hashes(file):
+    packets = probe(file, "a:0", "-show_packets", "-show_data_hash", "sha256", "-show_entries", "packet=data_hash")
+    return [p["data_hash"] for p in packets["packets"]]
+a, b = audio_hashes(src), audio_hashes(dst)
+# Start/end packet clipping is permitted; payloads of retained packets must
+# match in order. At most four AAC packets may be dropped at the boundaries.
+assert len(b) >= len(a)-4 and len(b) <= len(a)
+assert any(a[i:i+len(b)] == b for i in range(len(a)-len(b)+1)), "AAC payload changed"
+print("VFR timestamp and AAC packet payload checks passed")
+PYTEST
