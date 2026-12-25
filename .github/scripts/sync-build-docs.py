@@ -62,7 +62,7 @@ def release_matches(release, run):
     tag = release.get("tag_name", "")
     if not TAG_RE.fullmatch(tag) or release.get("draft") or release.get("prerelease"):
         return False
-    if release.get("target_commitish") != run["head_sha"]:
+    if release.get("resolved_tag_sha") != run["head_sha"]:
         return False
     body = release.get("body") or ""
     run_url = f"{BASE}/actions/runs/{run['id']}"
@@ -224,6 +224,15 @@ def synchronize():
     jobs = [job for page in api(f"actions/runs/{rid}/attempts/{attempt}/jobs?per_page=100", True)
             for job in page["jobs"]]
     releases = [r for page in api("releases?per_page=100", True) for r in page]
+    # target_commitish can be "main" for releases based on an existing tag.
+    # Resolve the actual lightweight tag, never infer provenance from that field.
+    run_url = f"{BASE}/actions/runs/{rid}"
+    for release in releases:
+        tag = release.get("tag_name", "")
+        if TAG_RE.fullmatch(tag) and not release.get("draft") and run_url in (release.get("body") or ""):
+            target = api(f"git/ref/tags/{tag}")["object"]
+            if target.get("type") == "commit":
+                release["resolved_tag_sha"] = target.get("sha")
     latest = api("releases/latest")
     recoveries = json.loads(RECOVERIES.read_text()) if RECOVERIES.exists() else []
     save(make_record(run, jobs, releases, recoveries), latest)
@@ -236,7 +245,7 @@ class ResultTests(unittest.TestCase):
                     "run_number": 8, "run_attempt": 1, "head_sha": "a" * 40,
                     "updated_at": "2026-12-25T18:00:00Z"}
         tag = "v1.12.0-essential4.3.1-fast-build.7.2"
-        self.release = {"tag_name": tag, "target_commitish": self.run["head_sha"], "draft": False,
+        self.release = {"tag_name": tag, "target_commitish": "main", "resolved_tag_sha": self.run["head_sha"], "draft": False,
                         "prerelease": False, "body": f"[CI]({BASE}/actions/runs/123/attempts/1)",
                         "assets": [{"name": n, "size": 1} for n in
                                    (f"ghb-{tag[1:]}-ubuntu26.04-amd64",
@@ -245,6 +254,10 @@ class ResultTests(unittest.TestCase):
 
     def test_release(self):
         self.assertTrue(make_record(self.run, self.jobs, [self.release])["release_verified"])
+
+    def test_wrong_tag_provenance(self):
+        self.release["resolved_tag_sha"] = "b" * 40
+        self.assertIsNone(make_record(self.run, self.jobs, [self.release])["release_tag"])
 
     def test_failure_after_publish(self):
         self.run["conclusion"] = "failure"

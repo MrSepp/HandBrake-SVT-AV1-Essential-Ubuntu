@@ -14,6 +14,13 @@ Releases sind über ihre Tags eindeutig dem jeweiligen Quellstand und CI-Lauf zu
 | [6.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51726385118/attempts/1) | fehlgeschlagen | bestanden / fehlgeschlagen / übersprungen | Kein zugeordneter Release |
 <!-- build-history:end -->
 
+## Release-Prozess — Schutz vor HTTP 403 (ohne neuen Programm-Build)
+
+- Ursache: Die Wiederherstellung des manuellen Workflows während CI 9.1 änderte `.github/workflows/ubuntu.yml` gegenüber dem geprüften Quellcommit. GitHub blockiert die implizite Tag-Erstellung mit dem regulären Actions-Token in dieser Konstellation.
+- Workflow-Baum vor dem Kompilieren und unmittelbar vor der Tag-Erstellung prüfen. GitHub-Tag erst nach bestandener QA exakt auf den geprüften Commit setzen; Release-Entwurf ausschließlich für den verifizierten Tag erstellen.
+- Unveränderte Qualitäts-Gates, keine zusätzlichen Token-Rechte und keine automatischen Build-Trigger. Eigener manuell startbarer Live-Preflight für die Tag-/Entwurfstransaktion ohne Kompilierung.
+- Dokumentationszuordnung über den tatsächlich aufgelösten Git-Tag statt des potenziell abweichenden API-Feldes `target_commitish`.
+
 ## [Build 7.3](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.7.3) — 2026-12-25
 
 - CI 9.1: Kompilierung und sämtliche erweiterten Qualitäts-Gates bestanden. In den drei RF30-Szenarien keine SSIM- oder PSNR-Abweichung zu Build 7.1.

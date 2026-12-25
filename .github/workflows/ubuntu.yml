@@ -35,14 +35,16 @@ jobs:
         env:
           REQUESTED_BUILD: ${{ inputs.release_build }}
           GH_TOKEN: ${{ github.token }}
+          PUBLISH: ${{ inputs.publish }}
         run: |
           source versions.env
+          source .github/scripts/release-ref.sh
           release_build=${REQUESTED_BUILD:-$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT}
           [[ $release_build =~ ^[1-9][0-9]{0,8}\.[1-9][0-9]{0,8}$ ]]
           tag="v$HANDBRAKE_VERSION-essential$ESSENTIAL_VERSION-build.$release_build"
-          existing=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$tag" |
-            jq -r --arg ref "refs/tags/$tag" '.[] | select(.ref == $ref) | .object.sha')
-          [[ -z $existing || $existing == "$GITHUB_SHA" ]]
+          if [[ $PUBLISH == true && $GITHUB_REF == refs/heads/main ]]; then
+            assert_publish_target "$GITHUB_REPOSITORY" "$tag" "$GITHUB_SHA"
+          fi
           printf 'release_build=%s\n' "$release_build" >> "$GITHUB_OUTPUT"
           printf 'Release build %s; GitHub run %s, attempt %s\n' "$release_build" "$GITHUB_RUN_NUMBER" "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_STEP_SUMMARY"
       - name: Install build dependencies and record toolchain
@@ -84,6 +86,7 @@ jobs:
             bash -n "$script"
           done
           python3 tests/quality.py --self-test
+          python3 tests/release_ref.py
       - name: Compile both native programs
         run: bash build.sh --compile-only
       - name: Immediate post-compile binary checks
