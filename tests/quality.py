@@ -11,6 +11,7 @@ import math
 import os
 from pathlib import Path
 import re
+import shutil
 import statistics
 import subprocess
 import tempfile
@@ -75,7 +76,20 @@ def percentile(values, fraction):
     return sorted(values)[math.floor((len(values) - 1) * fraction)]
 
 
-def metrics(source, encoded, work, name):
+def retain_metric_log(source, destination):
+    """Preserve raw frame stats across a Docker bind mount (different st_dev).
+
+    Never rename from /tmp into /diagnostics. The temporary source is removed
+    only by TemporaryDirectory cleanup, and a copy error remains fatal.
+    """
+    require(source.is_file() and source.stat().st_size > 0,
+            f"missing or empty frame statistics: {source}")
+    shutil.copyfile(source, destination)
+    require(source.stat().st_size == destination.stat().st_size,
+            f"incomplete frame statistics copy: {destination}")
+
+
+def metrics(source, encoded, work, name, diagnostics):
     stream = probe(encoded, "-select_streams", "v:0", "-show_streams")["streams"][0]
     require((stream["codec_name"], stream["pix_fmt"], stream["width"], stream["height"])
             == ("av1", FMT, 640, 360), f"unexpected stream: {stream}")
@@ -94,6 +108,7 @@ def metrics(source, encoded, work, name):
         command(FF + ["-c:v", "libdav1d", "-i", str(encoded), "-i", str(source),
                       "-filter_complex_threads", "1", "-filter_complex", graph,
                       "-an", "-f", "null", "-"], cwd=work)
+        retain_metric_log(stats, diagnostics / f"{name}.{metric}.log")
         vals = [float(x) for x in re.findall(rf"\b{token}:([\d.]+|inf)", stats.read_text())]
         require(len(vals) == FRAMES, f"{name}: {metric} only {len(vals)} frames")
         # Identical samples have infinite PSNR; cap at the generous finite 100 dB
@@ -171,10 +186,8 @@ def run(candidate, reference, diagnostics):
                         output = work / f"{label}.mkv"
                         timing = encode(binary, source, output, rf, 0,
                                         diagnostics / f"{label}.log")
-                        entry = {"rf": rf, **timing, **metrics(source, output, work, label)}
+                        entry = {"rf": rf, **timing, **metrics(source, output, work, label, diagnostics)}
                         results[role].append(entry)
-                        for metric in ("ssim", "psnr"):
-                            (work / f"{label}.{metric}").rename(diagnostics / f"{label}.{metric}.log")
                         output.unlink()
                 try:
                     diffs, bad = compare(results["reference"], results["candidate"])
@@ -195,10 +208,8 @@ def run(candidate, reference, diagnostics):
                 log = (diagnostics / f"{label}.log").read_text()
                 require(re.search(rf"Level of Parallelism:\s*{lp}\b", log),
                         f"LP {lp} not selected")
-                rec.update(metrics(source, output, work, label))
+                rec.update(metrics(source, output, work, label, diagnostics))
                 report["parallelism"].append({"lp": lp, **rec})
-                for metric in ("ssim", "psnr"):
-                    (work / f"{label}.{metric}").rename(diagnostics / f"{label}.{metric}.log")
                 output.unlink()
         require(not report["failures"], "; ".join(report["failures"]))
     except Exception as err:
@@ -210,6 +221,34 @@ def run(candidate, reference, diagnostics):
 
 
 class MathTests(unittest.TestCase):
+    def test_metric_log_copy(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "motion.ssim"
+            dst = Path(tmp) / "motion.ssim.log"
+            src.write_bytes(b"n:1 All:0.99\n")
+            retain_metric_log(src, dst)
+            self.assertEqual(src.read_bytes(), dst.read_bytes())
+            with self.assertRaises(RuntimeError):
+                retain_metric_log(src.with_name("missing.ssim"), dst)
+
+    def test_cross_device_metric_log_copy(self):
+        # Linux /dev/shm is typically tmpfs, /tmp is the container filesystem.
+        # Check the device numbers instead of assuming they differ.
+        if not Path("/dev/shm").is_dir():
+            self.skipTest("no /dev/shm")
+        with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory(dir="/dev/shm") as b:
+            src, dst = Path(a) / "frames.psnr", Path(b) / "frames.psnr.log"
+            if Path(a).stat().st_dev == Path(b).stat().st_dev:
+                self.skipTest("no distinct filesystems in this environment")
+            src.write_bytes(b"n:1 psnr_avg:42.0\n")
+            # Demonstrate the actual old failure mode, then exercise the fix.
+            with self.assertRaises(OSError) as exc:
+                src.rename(dst)
+            import errno
+            self.assertEqual(exc.exception.errno, errno.EXDEV)
+            retain_metric_log(src, dst)
+            self.assertEqual(src.read_bytes(), dst.read_bytes())
+
     def test_interpolation(self):
         points = [{"bytes": 100, "q": 1.0}, {"bytes": 400, "q": 3.0}]
         self.assertAlmostEqual(at_size(points, 200, "q"), 2.0)

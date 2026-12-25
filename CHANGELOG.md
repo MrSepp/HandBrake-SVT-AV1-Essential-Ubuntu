@@ -12,6 +12,12 @@ Releases sind über ihre Tags eindeutig dem jeweiligen Quellstand und CI-Lauf zu
 | [6.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51726385118/attempts/1) | fehlgeschlagen | bestanden / fehlgeschlagen / übersprungen | Kein zugeordneter Release |
 <!-- build-history:end -->
 
+## Build 7.3 — Korrektur des Prüfverfahrens nach CI-Lauf 8.1
+
+- Build 7.2 (CI-Lauf 8.1) kompilierte erfolgreich; HLG, HDR10, VFR, Audio, Untertitel und 480-Frame-Test bestanden. Das Qualitäts-Gate wurde beim Speichern der ersten Referenz-Messdaten durch `OSError: [Errno 18] Invalid cross-device link` abgebrochen, nicht durch eine festgestellte Bildqualitätsregression.
+- SSIM-/PSNR-Frameprotokolle werden nun aus dem temporären Container-Dateisystem in das Diagnose-Bindmount kopiert statt umbenannt. Die Regressionstests prüfen die tatsächliche Dateisystemgrenze und vollständige Logdateien.
+- Keine Änderung an Encoder, Presets oder Qualitätsgrenzen. Freigabe weiterhin ausschließlich nach vollständiger Prüfung; Ergebnis siehe automatische Build-Historie.
+
 ## Qualitäts-Gate — eingeführt nach Build 7.1
 
 - Build und Publish jetzt ausschließlich auf expliziten manuellen Start; optionaler Prüflauf ohne Veröffentlichung.
