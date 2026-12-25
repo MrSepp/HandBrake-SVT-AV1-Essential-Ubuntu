@@ -42,7 +42,7 @@ Keine Zusage für andere Distributionen oder Ubuntu-Versionen. Flatpak-Abhängig
 
 ## CI und Veröffentlichungen
 
-[Ubuntu-Workflow](.github/workflows/ubuntu.yml): ausschließlich manueller Start per `workflow_dispatch` (Actions → HandBrake Essential Ubuntu → Run workflow). Pushes auf `main` und Pull Requests lösen keinen Build aus. Nur ein erfolgreicher manueller Build auf `main` mit aktivierter Option `publish` kann einen Release veröffentlichen; `publish=false` führt alle Prüfungen ohne Veröffentlichung aus.
+[Ubuntu-Workflow](.github/workflows/ubuntu.yml): ausschließlich manueller Start per `workflow_dispatch` (Actions → HandBrake Essential Ubuntu → Run workflow). Pushes auf `main` und Pull Requests lösen keinen Build aus. Die optionale Eingabe `release_build` benennt den Release unabhängig von der GitHub-Laufnummer (z. B. `7.2`); leer bedeutet Lauf.Versuch. Nur ein erfolgreicher manueller Build auf `main` mit aktivierter Option `publish` kann einen Release veröffentlichen; `publish=false` führt alle Prüfungen ohne Veröffentlichung aus.
 
 Direkt nach der Kompilierung prüft `post-compile.sh` ELF-Architektur, dynamische Auflösung, unbeabsichtigte SVT-Abhängigkeiten, RPATH/RUNPATH und ausführbaren Stack. Erst anschließend wird der private Kandidat mit SHA-256 erzeugt. Der separate Validate-Job prüft die unveränderten Binärdateien im offiziellen Ubuntu-26.04-Container (verwendeter Image-Digest im CI-Log), zunächst nur mit Laufzeitpaketen und danach mit Testwerkzeugen. Fehlende Bibliotheken werden vor der Installation von Entwicklungs- oder Testpaketen erkannt. Ein Validierungsfehler erzeugt keinen Release; Kandidat und Diagnosen werden zeitlich begrenzt als private CI-Artefakte aufbewahrt.
 

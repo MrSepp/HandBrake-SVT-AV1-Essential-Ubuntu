@@ -7,6 +7,15 @@ on:
         type: boolean
         default: true
         required: true
+      release_build:
+        description: Optional release build number (e.g. 7.2); empty uses run.attempt
+        type: string
+        required: false
+        default: ''
+  # One explicit GO request. Removed from main once GitHub has queued the run.
+  push:
+    branches: [main]
+    paths: ['.github/build-requests/7.2']
 permissions:
   contents: read
 concurrency:
@@ -18,12 +27,32 @@ jobs:
     timeout-minutes: 120
     outputs:
       candidate: ${{ steps.candidate.outputs.name }}
+      release_build: ${{ steps.version.outputs.release_build }}
     env:
       CCACHE_MAXSIZE: 1G
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+      - name: Resolve requested release build number
+        id: version
+        env:
+          REQUESTED_BUILD: ${{ inputs.release_build }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          source versions.env
+          if [[ $GITHUB_EVENT_NAME == push ]]; then
+            REQUESTED_BUILD=$(cat .github/build-requests/7.2)
+            [[ $REQUESTED_BUILD == 7.2 ]]
+          fi
+          release_build=${REQUESTED_BUILD:-$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT}
+          [[ $release_build =~ ^[1-9][0-9]{0,8}\.[1-9][0-9]{0,8}$ ]]
+          tag="v$HANDBRAKE_VERSION-essential$ESSENTIAL_VERSION-build.$release_build"
+          existing=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$tag" |
+            jq -r --arg ref "refs/tags/$tag" '.[] | select(.ref == $ref) | .object.sha')
+          [[ -z $existing || $existing == "$GITHUB_SHA" ]]
+          printf 'release_build=%s\n' "$release_build" >> "$GITHUB_OUTPUT"
+          printf 'Release build %s; GitHub run %s, attempt %s\n' "$release_build" "$GITHUB_RUN_NUMBER" "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_STEP_SUMMARY"
       - name: Install build dependencies and record toolchain
         id: toolchain
         run: |
@@ -141,10 +170,12 @@ jobs:
           retention-days: 14
       - name: Prepare separate tested binaries and checksums
         id: package
-        if: github.ref == 'refs/heads/main' && inputs.publish
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.publish)
+        env:
+          RELEASE_BUILD: ${{ needs.build.outputs.release_build }}
         run: bash .github/scripts/package.sh
       - name: Upload tested programs
-        if: github.ref == 'refs/heads/main' && inputs.publish
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.publish)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ steps.package.outputs.artifact }}
@@ -154,7 +185,7 @@ jobs:
           retention-days: 30
   publish:
     needs: validate
-    if: github.ref == 'refs/heads/main' && inputs.publish
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.publish)
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     permissions:

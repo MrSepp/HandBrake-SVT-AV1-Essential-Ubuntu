@@ -6,7 +6,9 @@ source versions.env
 [[ $HANDBRAKE_VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
 [[ $ESSENTIAL_VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9]+)?$ ]]
 [[ $GITHUB_RUN_NUMBER =~ ^[1-9][0-9]*$ && $GITHUB_RUN_ATTEMPT =~ ^[1-9][0-9]*$ ]]
-tag="v$HANDBRAKE_VERSION-essential$ESSENTIAL_VERSION-build.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
+release_build=${RELEASE_BUILD:-$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT}
+[[ $release_build =~ ^[1-9][0-9]{0,8}\.[1-9][0-9]{0,8}$ ]]
+tag="v$HANDBRAKE_VERSION-essential$ESSENTIAL_VERSION-build.$release_build"
 suffix="${tag#v}-ubuntu$UBUNTU_VERSION-amd64"
 gui="ghb-$suffix"
 cli="HandBrakeCLI-$suffix"
