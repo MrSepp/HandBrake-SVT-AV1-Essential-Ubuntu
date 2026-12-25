@@ -79,7 +79,7 @@ chmod +x "$gui" &&
 ./$gui
 \`\`\`
 
-AV1-10-Bit-Ausgabe; 8- und 10-Bit-Eingaben. Getestet in sauberer Ubuntu-26.04-Laufzeitumgebung: GTK-Start, CLI, AVX2 und automatisches SIMD, Locale, Encode/Decode, HDR10, Film Grain, VFR und AAC-Passthrough. Kein interaktiver GUI-, Hardware- oder Langzeittest.
+AV1-10-Bit-Ausgabe; 8- und 10-Bit-Eingaben. Getestet in sauberer Ubuntu-26.04-Laufzeitumgebung: GTK-Start, CLI, AVX2 und automatisches SIMD, Locale, Encode/Decode, HDR10, Film Grain, VFR, HLG, AAC-Passthrough, SRT, unabhängige AV1-Decoder und Größen-/Qualitätsvergleich mit Build 7.1. Kein interaktiver GUI-, Hardware- oder stundenlanger Langzeittest.
 
 [Changelog]($GITHUB_SERVER_URL/$repo/blob/main/CHANGELOG.md) · [Installation und Kompatibilität]($GITHUB_SERVER_URL/$repo/blob/main/README.md) · [Quellstand]($GITHUB_SERVER_URL/$repo/tree/$GITHUB_SHA) · [Encoder](https://github.com/nekotrix/SVT-AV1-Essential/tree/$ESSENTIAL_TAG) · [CI-Lauf]($GITHUB_SERVER_URL/$repo/actions/runs/$GITHUB_RUN_ID)
 NOTES

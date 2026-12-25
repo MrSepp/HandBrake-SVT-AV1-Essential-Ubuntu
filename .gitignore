@@ -3,3 +3,6 @@
 release/
 /candidate/
 /diagnostics/
+
+/reference/
+__pycache__/

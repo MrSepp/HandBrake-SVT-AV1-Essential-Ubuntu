@@ -42,9 +42,9 @@ Keine Zusage für andere Distributionen oder Ubuntu-Versionen. Flatpak-Abhängig
 
 ## CI und Veröffentlichungen
 
-[Ubuntu-Workflow](.github/workflows/ubuntu.yml): Pushes mit Codeänderungen auf `main`, Pull Requests und manuelle Starts. Nur erfolgreiche Builds auf `main` können veröffentlichen. Reine Markdown-Änderungen lösen keinen Push-Build aus.
+[Ubuntu-Workflow](.github/workflows/ubuntu.yml): ausschließlich manueller Start per `workflow_dispatch` (Actions → HandBrake Essential Ubuntu → Run workflow). Pushes auf `main` und Pull Requests lösen keinen Build aus. Nur ein erfolgreicher manueller Build auf `main` mit aktivierter Option `publish` kann einen Release veröffentlichen; `publish=false` führt alle Prüfungen ohne Veröffentlichung aus.
 
-Die Kompilierung liefert einen privaten Kandidaten mit SHA-256. Der separate Validate-Job prüft die unveränderten Binärdateien im offiziellen Ubuntu-26.04-Container (verwendeter Image-Digest im CI-Log), zunächst nur mit Laufzeitpaketen und danach mit Testwerkzeugen. Fehlende Bibliotheken werden vor der Installation von Entwicklungs- oder Testpaketen erkannt. Ein Validierungsfehler erzeugt keinen Release; Kandidat und Diagnosen werden zeitlich begrenzt als private CI-Artefakte aufbewahrt.
+Direkt nach der Kompilierung prüft `post-compile.sh` ELF-Architektur, dynamische Auflösung, unbeabsichtigte SVT-Abhängigkeiten, RPATH/RUNPATH und ausführbaren Stack. Erst anschließend wird der private Kandidat mit SHA-256 erzeugt. Der separate Validate-Job prüft die unveränderten Binärdateien im offiziellen Ubuntu-26.04-Container (verwendeter Image-Digest im CI-Log), zunächst nur mit Laufzeitpaketen und danach mit Testwerkzeugen. Fehlende Bibliotheken werden vor der Installation von Entwicklungs- oder Testpaketen erkannt. Ein Validierungsfehler erzeugt keinen Release; Kandidat und Diagnosen werden zeitlich begrenzt als private CI-Artefakte aufbewahrt.
 
 [`test.sh`](test.sh) fordert:
 
@@ -55,6 +55,33 @@ Die Kompilierung liefert einen privaten Kandidaten mit SHA-256. Der separate Val
 - Film-Grain-Signalisierung, HDR10-Farbraum, Transferfunktion, Primärfarben und numerische statische HDR-Metadaten unter beiden Locales;
 - MKV mit 1920 × 1022, VFR-Zeitstempeln, RF 30, Preset 4, AAC-Passthrough (Paketinhalt) und vollständiger Dekodierung.
 
-Der numerische SVT-Parser selbst bleibt unverändert. HandBrake begrenzt die C-Zahlen-Locale auf die SVT-Parameterverarbeitung. Der deutsche CLI-Test aktiviert `setlocale` nur im Testprozess. Bei einem Signalabsturz wird der betroffene Test unter GDB zu Diagnosezwecken wiederholt; optimierte SVT-Symbole bleiben erhalten. Nicht abgedeckt: interaktive Bedienung, QSV auf realer Hardware, vollständige Dolby-Vision-/Untertitel-/Audioformatmatrix und Langzeitstabilität.
+Der numerische SVT-Parser selbst bleibt unverändert. HandBrake begrenzt die C-Zahlen-Locale auf die SVT-Parameterverarbeitung. Der deutsche CLI-Test aktiviert `setlocale` nur im Testprozess. Bei einem Signalabsturz wird der betroffene Test unter GDB zu Diagnosezwecken wiederholt; optimierte SVT-Symbole bleiben erhalten. Zusätzlich: HLG (Container und decodierte Frames), zwei AAC-Passthrough-Spuren inklusive Paketinhalt, eingebettete SRT-Untertitel, 20 Sekunden 720p (480 Frames) und ein Negativtest mit ungültiger Mediendatei. Nicht abgedeckt: interaktive Bedienung, QSV auf realer Hardware, HDR10+- und Dolby-Vision-Dynamikmetadaten, vollständige Untertitel-/Audioformatmatrix und stundenlange Stabilität.
 
 Der Publish-Job prüft die getesteten Dateien, lädt sie in einen Release-Entwurf hoch, verifiziert dessen exakte Assets und Bytes und veröffentlicht ihn erst dann. Danach werden Tag und Assets nochmals geprüft. Veröffentlichte Assets werden nicht ersetzt; ein älterer erneut ausgeführter Lauf darf einen neueren Release nicht als „Latest“ verdrängen.
+
+
+## Qualitäts-Gate und lokale Freigabe vor einem künftigen Push
+
+Für Änderungen an Encoder/Build-Logik zunächst einen frischen Kandidaten kompilieren und denselben unabhängigen Runtime-Gate wie CI ausführen. Voraussetzung: Ubuntu 26.04 amd64, Build-Abhängigkeiten, Docker und authentifiziertes GitHub CLI mit Leserecht für das Repository.
+
+```bash
+# Erst nach Freigabe zum Kompilieren. Vorhandene candidate/ und diagnostics/ vorher archivieren.
+bash build.sh --compile-only
+bash .github/scripts/preflight.sh
+```
+
+Der Preflight startet keinen GitHub-Workflow, pusht nichts und veröffentlicht kein Release. Er setzt einen gerade aus dem aktuellen Quellstand kompilierten Kandidaten voraus. Erst nach grüner Prüfung im lokalen Entwicklungsworkflow pushen; ein Git-Ref-Update über die API kann diesen lokalen Prozess technisch umgehen. CI prüft immer die im Lauf kompilierten Dateien erneut.
+
+Der feste Referenzstand ist [Build 7.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.7.1); `reference.sh` lädt exakt dessen CLI und gleicht sie mit dem im Repository festgehaltenen SHA-256-Digest ab. Nicht automatisch auf Latest umstellen.
+
+`tests/quality.py`:
+
+- Verlustfreie synthetische Testsequenzen: Bewegung, reproduzierbares Rauschen/Textur und dunkler 10-Bit-Farbverlauf. Je 120 Frames, 640 × 360, 24 fps.
+- Preset 4, Tune VQ, Film-Grain-Synthese aus, RF 26/30/34, LP automatisch. Referenz und Kandidat kodieren dieselben Eingaben; Ausgabegröße wird aus Videopaket-Bytes bestimmt.
+- Decoder-Kreuzprüfung (libdav1d und libaom-av1): pixelidentische dekodierte Frame-Hashes bei Film Grain aus, korrekte Frameanzahl und 10-Bit-Geometrie.
+- Qualitätsvergleich pro Clip auf der Referenzgröße RF 30 über Interpolation in logarithmischen Videopaketgrößen. Ist diese Größe nicht im Kandidatenbereich, blockiert der Test eine ungeprüfte Extrapolation.
+- Anfängliche Regressionstoleranzen: SSIM-Mittelwert 0,010; SSIM des unteren 5%-Quantils 0,025; mittlerer PSNR 1,0 dB. Größere Verluste oder fehlende Messungen blockieren eine Veröffentlichung. Dies sind noch nicht kalibrierte Alarmgrenzen, keine Garantie wahrnehmungsgleicher Qualität.
+- MP4-Encodes mit LP 1 und 6, Decoder- und Metrikprüfung. Dokumentation der tatsächlichen Laufzeit, CPU-Zeit und maximalen RSS pro Encode. Shared-CI-Messungen sind nicht als harte Performance-Schwelle oder Energiemessung geeignet.
+- `quality-report.json`, Einzelbildmetriken, Encoder-Logs und Toolchain-/ABI-Diagnosen bleiben bei Erfolg wie Fehlschlag für 14 Tage als private Artefakte verfügbar.
+
+Weitere Ausbaustufen: kuratierte frei lizenzierte Realfilm-Clips, subjektive A/B-Analyse, VMAF (getrennt nach SDR/HDR), SSIMULACRA2/XPSNR und BD-Rate über ausreichend viele Bitratenpunkte; separat instrumentierte Sanitizer-/Fuzz- und Langzeittests, HDR10+/Dolby-Vision-Prüfung mit geeigneten Samples sowie wiederholbare CPU-/RAM-/Temperatur-/Energie-Benchmarks auf dem i5-12600H. Diese sind noch keine automatischen Release-Gates. Encoderparameter, Presets und Optimierungsflags wurden nicht geändert.

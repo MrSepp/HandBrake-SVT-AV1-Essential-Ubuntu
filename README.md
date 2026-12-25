@@ -40,7 +40,7 @@ Für die CLI entsprechend den Dateinamen `HandBrakeCLI-…` verwenden. Die von G
 
 ## Releases
 
-Tags: `v<HandBrake>-essential<Encoder>-build.<Lauf>.<Versuch>`. Quellstände und Prüfsummen sind festgelegt. Releases werden erst nach erfolgreicher Kompilierung, unabhängigen Tests in einer sauberen Ubuntu-26.04-Laufzeitumgebung und Prüfung der Release-Assets erzeugt. Bestehende veröffentlichte Assets werden nicht überschrieben; ältere PSYEX-Releases bleiben unter ihren bisherigen Tags verfügbar.
+Tags: `v<HandBrake>-essential<Encoder>-build.<Lauf>.<Versuch>`. Quellstände und Prüfsummen sind festgelegt. Builds starten ausschließlich manuell über GitHub Actions (kein Push- oder PR-Trigger). Releases werden erst nach sofortiger Binärprüfung, unabhängigen Tests in einer sauberen Ubuntu-26.04-Laufzeitumgebung, Qualitätsvergleich mit Build 7.1 und Prüfung der Release-Assets erzeugt. Die Option `publish` kann für einen reinen Prüflauf deaktiviert werden. Bestehende veröffentlichte Assets werden nicht überschrieben; ältere PSYEX-Releases bleiben unter ihren bisherigen Tags verfügbar.
 
 ## Herkunft und Lizenz
 

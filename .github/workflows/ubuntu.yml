@@ -1,15 +1,17 @@
 name: HandBrake Essential Ubuntu
 on:
   workflow_dispatch:
-  pull_request:
-  push:
-    branches: [main]
-    paths-ignore: ['**/*.md', 'COPYING', '.gitignore']
+    inputs:
+      publish:
+        description: Publish only if every quality gate passes
+        type: boolean
+        default: true
+        required: true
 permissions:
   contents: read
 concurrency:
   group: ubuntu-psyex-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-26.04
@@ -55,8 +57,17 @@ jobs:
         with:
           path: ~/.cargo/registry/cache
           key: hb-rust-crates-${{ steps.toolchain.outputs.fingerprint }}-${{ hashFiles('prepare.sh', 'versions.env') }}
+      - name: Verify validation scripts before compiling
+        run: |
+          for script in build.sh prepare.sh test.sh .github/scripts/*.sh; do
+            bash -n "$script"
+          done
+          python3 tests/quality.py --self-test
       - name: Compile both native programs
         run: bash build.sh --compile-only
+      - name: Immediate post-compile binary checks
+        run: |
+          bash .github/scripts/post-compile.sh candidate diagnostics
       - name: Prepare candidate and checksums
         id: candidate
         run: |
@@ -70,11 +81,19 @@ jobs:
           if-no-files-found: error
           compression-level: 1
           retention-days: 7
+      - name: Retain compile diagnostics
+        if: always() && !cancelled()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: compile-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: diagnostics/
+          if-no-files-found: warn
+          retention-days: 14
 
   validate:
     needs: build
     runs-on: ubuntu-26.04
-    timeout-minutes: 45
+    timeout-minutes: 90
     permissions:
       contents: read
       actions: read
@@ -94,6 +113,10 @@ jobs:
           (cd candidate && diff -u sha256.txt <(sha256sum ghb HandBrakeCLI))
           chmod 755 candidate/ghb candidate/HandBrakeCLI
           mkdir diagnostics
+      - name: Fetch and verify fixed reference release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/reference.sh reference
       - name: Validate in a clean Ubuntu 26.04 runtime
         run: |
           docker pull ubuntu:26.04
@@ -106,8 +129,8 @@ jobs:
           (cd candidate && diff -u sha256.txt <(sha256sum ghb HandBrakeCLI))
           mkdir dist
           install -m 755 candidate/ghb candidate/HandBrakeCLI dist/
-      - name: Retain diagnostics if validation failed
-        if: failure() && !cancelled()
+      - name: Retain quality report and diagnostics
+        if: always() && !cancelled()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: diagnostic-ubuntu-amd64-${{ github.run_id }}-${{ github.run_attempt }}
@@ -115,13 +138,13 @@ jobs:
             diagnostics/
           if-no-files-found: warn
           compression-level: 1
-          retention-days: 3
+          retention-days: 14
       - name: Prepare separate tested binaries and checksums
         id: package
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main' && inputs.publish
         run: bash .github/scripts/package.sh
       - name: Upload tested programs
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main' && inputs.publish
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ steps.package.outputs.artifact }}
@@ -131,7 +154,7 @@ jobs:
           retention-days: 30
   publish:
     needs: validate
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    if: github.ref == 'refs/heads/main' && inputs.publish
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     permissions:

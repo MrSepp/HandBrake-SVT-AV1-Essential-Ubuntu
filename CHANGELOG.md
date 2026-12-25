@@ -2,6 +2,15 @@
 
 Releases sind über ihre Tags eindeutig dem jeweiligen Quellstand und CI-Lauf zugeordnet. Änderungen an der Dokumentation allein erzeugen keine neuen Binärdateien.
 
+## Unveröffentlicht — Qualitäts-Gate
+
+- Build und Publish jetzt ausschließlich auf expliziten manuellen Start; optionaler Prüflauf ohne Veröffentlichung.
+- Unmittelbare ELF-/ABI-Prüfung nach der Kompilierung und lokales Clean-Runtime-Preflight vor künftigen Pushes.
+- Gepinnter CLI-Referenzstand Build 7.1; größenbezogener SSIM-/PSNR-Vergleich (RF 26/30/34) pro Testclip.
+- Decoder-Kreuzvergleich libdav1d/libaom, LP 1/6, MP4, HLG, zwei AAC-Spuren, SRT, längerer Kurztest und ungültiges Eingabemedium.
+- Qualitätsbericht, Frame-Metriken und Diagnose-Artefakte auch bei erfolgreicher Validierung; unveränderte Release-Assets.
+- Noch kein neuer Build gestartet; erweiterte Gates nicht auf einem neuen Ubuntu-26.04-Kandidaten ausgeführt.
+
 ## HandBrake 1.12.0 / Essential 4.3.1-fast
 
 [CI-Build 5.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51676731643) wurde nicht erfolgreich abgeschlossen; kein Release aus diesem Lauf. Versionsstatus: [Releases](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases).

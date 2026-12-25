@@ -1,0 +1,242 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Compare the just-built CLI to a pinned, independently verified reference.
+
+No network, no builds, no publication. All clips are generated losslessly.
+These are conservative initial regression tolerances, not absolute quality targets.
+"""
+import argparse
+import json
+import math
+import os
+from pathlib import Path
+import re
+import statistics
+import subprocess
+import tempfile
+import time
+import unittest
+
+RF = (26, 30, 34)
+# Each metric is evaluated per test clip, not just as an aggregate.
+TOLERANCES = {"ssim_mean": 0.010, "ssim_p05": 0.025, "psnr_mean": 1.0}
+CLIPS = {
+    "motion": ("testsrc2=size=640x360:rate=24:duration=5", ""),
+    "texture": ("testsrc2=size=640x360:rate=24:duration=5",
+                "noise=alls=14:allf=t+u:all_seed=47"),
+    "dark": ("nullsrc=size=640x360:rate=24:duration=5",
+             "format=yuv420p10le,geq=lum='64+128*X/W+48*sin((X+N*3)/25)*sin(Y/19)':cb='512+28*sin(Y/17)':cr='512+28*cos(X/21)'"),
+}
+FRAMES = 120
+FMT = "yuv420p10le"
+FF = ["ffmpeg", "-nostdin", "-hide_banner", "-v", "error", "-xerror", "-threads", "2"]
+
+
+def require(condition, message):
+    if not condition:
+        raise RuntimeError(message)
+
+
+def command(args, *, cwd=None, log=None, timeout=600):
+    if log is None:
+        return subprocess.check_output(args, cwd=cwd, stderr=subprocess.PIPE,
+                                       text=True, timeout=timeout)
+    with log.open("w") as out:
+        subprocess.run(args, cwd=cwd, stdout=out, stderr=subprocess.STDOUT,
+                       check=True, timeout=timeout)
+    return log.read_text()
+
+
+def probe(path, *args):
+    return json.loads(command(["ffprobe", "-v", "error", *args, "-of", "json", str(path)]))
+
+
+def fixture(name, path):
+    source, vf = CLIPS[name]
+    args = FF + ["-filter_threads", "1", "-f", "lavfi", "-i", source]
+    if vf:
+        args += ["-vf", vf]
+    command(args + ["-frames:v", str(FRAMES), "-an", "-c:v", "ffv1",
+                    "-pix_fmt", FMT, "-color_primaries", "bt709",
+                    "-color_trc", "bt709", "-colorspace", "bt709", str(path)])
+
+
+def hashes(path, decoder):
+    output = command(FF + ["-c:v", decoder, "-i", str(path), "-map", "0:v:0",
+                           "-an", "-pix_fmt", FMT, "-f", "framemd5", "-"])
+    result = [line.rsplit(",", 1)[-1].strip()
+              for line in output.splitlines() if not line.startswith("#") and line.strip()]
+    require(len(result) == FRAMES, f"{path}: {decoder} decoded {len(result)} frames")
+    return result
+
+
+def percentile(values, fraction):
+    require(bool(values), "empty metric result")
+    return sorted(values)[math.floor((len(values) - 1) * fraction)]
+
+
+def metrics(source, encoded, work, name):
+    stream = probe(encoded, "-select_streams", "v:0", "-show_streams")["streams"][0]
+    require((stream["codec_name"], stream["pix_fmt"], stream["width"], stream["height"])
+            == ("av1", FMT, 640, 360), f"unexpected stream: {stream}")
+    require(hashes(encoded, "libdav1d") == hashes(encoded, "libaom-av1"),
+            f"{name}: independent AV1 decoders disagree")
+    packets = probe(encoded, "-select_streams", "v:0", "-show_packets",
+                    "-show_entries", "packet=size")["packets"]
+    size = sum(int(p["size"]) for p in packets)
+    require(size > 0, "missing video packets")
+    result = {"bytes": size}
+    for metric, token in (("ssim", "All"), ("psnr", "psnr_avg")):
+        stats = work / f"{name}.{metric}"
+        # Frame count checked separately; align by index, not muxer rounding.
+        graph = ("[0:v]settb=1/24,setpts=N[a];[1:v]settb=1/24,setpts=N[b];"
+                 f"[a][b]{metric}=stats_file={stats.name}:shortest=1")
+        command(FF + ["-c:v", "libdav1d", "-i", str(encoded), "-i", str(source),
+                      "-filter_complex_threads", "1", "-filter_complex", graph,
+                      "-an", "-f", "null", "-"], cwd=work)
+        vals = [float(x) for x in re.findall(rf"\b{token}:([\d.]+|inf)", stats.read_text())]
+        require(len(vals) == FRAMES, f"{name}: {metric} only {len(vals)} frames")
+        # Identical samples have infinite PSNR; cap at the generous finite 100 dB
+        # for stable interpolation/comparison. Retain raw per-frame stats.
+        vals = [min(v, 100.0) if metric == "psnr" else v for v in vals]
+        require(all(math.isfinite(x) for x in vals), f"nonfinite {metric}")
+        result[f"{metric}_mean"] = statistics.mean(vals)
+        result[f"{metric}_p05"] = percentile(vals, 0.05)
+    return result
+
+
+def at_size(points, size, key):
+    """Piecewise interpolation in log payload-size space; never extrapolate."""
+    points = sorted(points, key=lambda a: a["bytes"])
+    for p in points:
+        if p["bytes"] == size:
+            return p[key]
+    for a, b in zip(points, points[1:]):
+        if a["bytes"] < size < b["bytes"]:
+            weight = math.log(size / a["bytes"]) / math.log(b["bytes"] / a["bytes"])
+            return a[key] + weight * (b[key] - a[key])
+    raise RuntimeError(f"reference size {size} not bracketed by candidate: "
+                       f"{[p['bytes'] for p in points]}")
+
+
+def compare(reference, candidate):
+    target = next(p for p in reference if p["rf"] == 30)
+    diffs = {k: at_size(candidate, target["bytes"], k) - target[k] for k in TOLERANCES}
+    failures = [f"{k}: {v:+.6f} (limit -{TOLERANCES[k]})"
+                for k, v in diffs.items() if v < -TOLERANCES[k]]
+    return diffs, failures
+
+
+def encode(binary, source, output, rf, lp, log, *, mp4=False):
+    opts = f"keyint=250:film-grain=0:lp={lp}"
+    args = [str(binary), "--no-stdin", "--min-duration", "0", "-i", str(source),
+            "--crop-mode", "none", "-a", "none", "-e", "svt_av1_10bit",
+            "--encoder-preset", "4", "--encoder-tune", "vq", "-q", str(rf),
+            "--cfr", "-r", "24", "-x", opts, "-f", "av_mp4" if mp4 else "av_mkv",
+            "-o", str(output)]
+    start = time.monotonic()
+    # GNU time collects per-process peak RSS and CPU time (not hardware power).
+    timings = log.with_suffix(".time.log")
+    data = command(["/usr/bin/time", "-f", "%e %U %S %M", "-o", str(timings)]
+                   + args, log=log)
+    require(not re.search(r"error parsing option|Svt\[error\]|encode failed", data, re.I),
+            f"encoder error in {log}")
+    require("SVT-AV1-Essential Encoder Lib v" in data,
+            f"encoder version missing: {log}")
+    require(bool(re.search(r"Level of Parallelism:\s*\d+", data)), f"missing LP: {log}")
+    wall, user, system, rss = map(float, timings.read_text().split())
+    return {"wall_seconds": wall, "cpu_seconds": user + system,
+            "peak_rss_kib": int(rss), "elapsed_seconds": time.monotonic() - start}
+
+
+def run(candidate, reference, diagnostics):
+    diagnostics.mkdir(parents=True, exist_ok=True)
+    report = {"tolerances": TOLERANCES, "clips": {}, "parallelism": [], "failures": []}
+    report_file = diagnostics / "quality-report.json"
+    try:
+        with tempfile.TemporaryDirectory(prefix="hb-quality-") as tmp:
+            work = Path(tmp)
+            for name in CLIPS:
+                source = work / f"{name}.mkv"
+                fixture(name, source)
+                results = {"reference": [], "candidate": []}
+                report["clips"][name] = results
+                # Alternate execution order to limit warm-cache bias.
+                for rf in RF:
+                    pairs = [("reference", reference), ("candidate", candidate)]
+                    if rf == 30:
+                        pairs.reverse()
+                    for role, binary in pairs:
+                        label = f"{name}-{role}-{rf}"
+                        output = work / f"{label}.mkv"
+                        timing = encode(binary, source, output, rf, 0,
+                                        diagnostics / f"{label}.log")
+                        entry = {"rf": rf, **timing, **metrics(source, output, work, label)}
+                        results[role].append(entry)
+                        for metric in ("ssim", "psnr"):
+                            (work / f"{label}.{metric}").rename(diagnostics / f"{label}.{metric}.log")
+                        output.unlink()
+                try:
+                    diffs, bad = compare(results["reference"], results["candidate"])
+                    results["matched_reference_rf30_delta"] = diffs
+                    report["failures"].extend(f"{name}: {x}" for x in bad)
+                except RuntimeError as err:
+                    report["failures"].append(f"{name}: {err}")
+                source.unlink()
+            source = work / "lp.mkv"
+            fixture("motion", source)
+            # Exercise MP4 and two explicit parallelism extremes without assuming
+            # equal encoded bytes between different threading configurations.
+            for lp in (1, 6):
+                label = f"parallel-lp{lp}"
+                output = work / f"{label}.mp4"
+                rec = encode(candidate, source, output, 30, lp,
+                             diagnostics / f"{label}.log", mp4=True)
+                log = (diagnostics / f"{label}.log").read_text()
+                require(re.search(rf"Level of Parallelism:\s*{lp}\b", log),
+                        f"LP {lp} not selected")
+                rec.update(metrics(source, output, work, label))
+                report["parallelism"].append({"lp": lp, **rec})
+                for metric in ("ssim", "psnr"):
+                    (work / f"{label}.{metric}").rename(diagnostics / f"{label}.{metric}.log")
+                output.unlink()
+        require(not report["failures"], "; ".join(report["failures"]))
+    except Exception as err:
+        report["failures"].append(str(err))
+        raise
+    finally:
+        report_file.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
+        print(report_file.read_text())
+
+
+class MathTests(unittest.TestCase):
+    def test_interpolation(self):
+        points = [{"bytes": 100, "q": 1.0}, {"bytes": 400, "q": 3.0}]
+        self.assertAlmostEqual(at_size(points, 200, "q"), 2.0)
+        self.assertEqual(at_size(points, 100, "q"), 1.0)
+        with self.assertRaises(RuntimeError):
+            at_size(points, 500, "q")
+
+    def test_gate(self):
+        v = {"rf": 30, "bytes": 200, "ssim_mean": .95, "ssim_p05": .90,
+             "psnr_mean": 40.0}
+        self.assertEqual(compare([v], [v])[1], [])
+        bad = dict(v, ssim_p05=.80)
+        self.assertTrue(compare([v], [bad])[1])
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--self-test", action="store_true")
+    parser.add_argument("--candidate", type=Path)
+    parser.add_argument("--reference", type=Path)
+    parser.add_argument("--diagnostics", type=Path)
+    args = parser.parse_args()
+    if args.self_test:
+        suite = unittest.defaultTestLoader.loadTestsFromTestCase(MathTests)
+        raise SystemExit(not unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful())
+    require(all((args.candidate, args.reference, args.diagnostics)), "missing paths")
+    os.environ["LC_ALL"] = "C.UTF-8"
+    os.environ.pop("SVT_LOG_FILE", None)
+    os.environ["SVT_LOG"] = "4"
+    run(args.candidate.resolve(), args.reference.resolve(), args.diagnostics.resolve())

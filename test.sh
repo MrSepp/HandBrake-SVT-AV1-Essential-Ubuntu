@@ -270,3 +270,79 @@ assert len(b) >= len(a)-4 and len(b) <= len(a)
 assert any(a[i:i+len(b)] == b for i in range(len(a)-len(b)+1)), "AAC payload changed"
 print("VFR timestamp and AAC packet payload checks passed")
 PYTEST
+
+# HLG must remain HLG; preserve video bitstream and container color tags.
+ffmpeg -v error -f lavfi -i 'testsrc2=size=480x272:rate=24:duration=2' \
+    -pix_fmt yuv420p10le -color_primaries bt2020 -color_trc arib-std-b67 -colorspace bt2020nc \
+    -c:v libx265 -preset ultrafast \
+    -x265-params 'pools=1:frame-threads=1:repeat-headers=1:colorprim=bt2020:transfer=arib-std-b67:colormatrix=bt2020nc' hlg.mkv 2> hlg-source.log
+run_encode hlg.log 180 "$bin/HandBrakeCLI" "${args[@]}" -i hlg.mkv -e svt_av1_10bit -x "$opts" -o hlg-out.mkv
+verify_log hlg.log
+verify_video hlg-out.mkv yuv420p10le 48
+python3 - <<'HLGTEST'
+import json
+import subprocess
+for path in ("hlg.mkv", "hlg-out.mkv"):
+    data = json.loads(subprocess.check_output([
+        "ffprobe", "-v", "error", "-select_streams", "v:0", "-show_frames", "-show_streams",
+        "-show_entries", "stream=color_space,color_transfer,color_primaries:frame=color_space,color_transfer,color_primaries",
+        "-of", "json", path]))
+    assert len(data["frames"]) == 48
+    for item in data["streams"] + data["frames"]:
+        assert (item.get("color_space"), item.get("color_transfer"), item.get("color_primaries")) == (
+            "bt2020nc", "arib-std-b67", "bt2020"), (path, item)
+    print(path, "HLG tags verified")
+HLGTEST
+
+# Multiple audio tracks and a text subtitle in MKV; verify actual payloads.
+cat > subtitle.srt <<'SRT'
+1
+00:00:00,250 --> 00:00:01,250
+Quality gate subtitle.
+SRT
+ffmpeg -v error -f lavfi -i 'testsrc2=size=480x272:rate=24:duration=2' \
+    -f lavfi -i 'sine=frequency=440:sample_rate=48000:duration=2' \
+    -f lavfi -i 'sine=frequency=880:sample_rate=48000:duration=2' -i subtitle.srt \
+    -map 0:v -map 1:a -map 2:a -map 3:s -c:v ffv1 -c:a aac -c:s srt multi.mkv
+run_encode multi.log 180 "$bin/HandBrakeCLI" --no-stdin --min-duration 0 --crop-mode none \
+    --encoder-preset 4 --encoder-tune vq -q 30 --cfr -r 24 -i multi.mkv -e svt_av1_10bit \
+    -x "$opts" -f av_mkv -a 1,2 -E copy:aac,copy:aac -s 1 --subtitle-default=1 -o multi-out.mkv
+verify_log multi.log
+verify_video multi-out.mkv yuv420p10le 48
+python3 - <<'MULTITEST'
+import json
+import subprocess
+def probe(path, *args):
+    return json.loads(subprocess.check_output(["ffprobe", "-v", "error", *args, "-of", "json", path]))
+src, dst = "multi.mkv", "multi-out.mkv"
+streams = probe(dst, "-show_streams")["streams"]
+assert [s["codec_name"] for s in streams if s["codec_type"] == "audio"] == ["aac", "aac"]
+subs = [s for s in streams if s["codec_type"] == "subtitle"]
+assert len(subs) == 1 and subs[0]["codec_name"] == "subrip" and subs[0]["disposition"]["default"] == 1, subs
+for track in ("a:0", "a:1"):
+    def hashes(path):
+        return [p["data_hash"] for p in probe(path, "-select_streams", track,
+            "-show_packets", "-show_data_hash", "sha256", "-show_entries", "packet=data_hash")["packets"]]
+    a, b = hashes(src), hashes(dst)
+    assert len(a)-4 <= len(b) <= len(a) and b, (track, len(a), len(b))
+    assert any(a[i:i+len(b)] == b for i in range(len(a)-len(b)+1)), track
+srt = subprocess.check_output(["ffmpeg", "-v", "error", "-i", dst, "-map", "0:s:0", "-f", "srt", "-"], text=True)
+assert "Quality gate subtitle." in srt, srt
+print("Multi-audio payload and subtitle verification passed")
+MULTITEST
+
+# Longer source through the actual 10-bit CPU pipeline (not a full-film soak).
+ffmpeg -v error -f lavfi -i 'testsrc2=size=1280x720:rate=24:duration=20' \
+    -c:v ffv1 -pix_fmt yuv420p10le sustained.mkv
+run_encode sustained.log 900 "$bin/HandBrakeCLI" "${args[@]}" -i sustained.mkv -e svt_av1_10bit -x "$opts:lp=0" -o sustained-out.mkv
+verify_log sustained.log
+verify_video sustained-out.mkv yuv420p10le 480
+# Malformed input must not cause a hang, signal crash or output file.
+printf 'not a media container\n' > malformed.mkv
+status=0
+timeout 30 "$bin/HandBrakeCLI" "${args[@]}" -i malformed.mkv -e svt_av1_10bit -x "$opts" \
+    -o malformed-out.mkv > malformed.log 2>&1 || status=$?
+if (( status >= 124 )) || [[ -s malformed-out.mkv ]]; then
+    cat malformed.log
+    exit 1
+fi

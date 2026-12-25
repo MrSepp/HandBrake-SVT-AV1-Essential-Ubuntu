@@ -15,11 +15,18 @@ xargs apt-get install -y --no-install-recommends < "$here/runtime-dependencies.t
 # a missing runtime dependency.
 ldd --version
 dpkg-query -W -f='${Package}\t${Version}\n'
-for app in ghb HandBrakeCLI; do
-    ldd "$here/candidate/$app" | tee "/diagnostics/$app.runtime-ldd.log"
-    if grep -Ei 'not found|libSvtAv1Enc' "/diagnostics/$app.runtime-ldd.log"; then exit 1; fi
+(cd "$here/reference" && sha256sum -c sha256.txt)
+for app in candidate/ghb candidate/HandBrakeCLI reference/HandBrakeCLI; do
+    name=${app//\//_}
+    ldd "$here/$app" | tee "/diagnostics/$name.runtime-ldd.log"
+    if grep -Ei 'not found|libSvtAv1Enc' "/diagnostics/$name.runtime-ldd.log"; then exit 1; fi
 done
 # Only after dependency resolution succeeds, install the test harness tools.
-apt-get install -y --no-install-recommends binutils ffmpeg gdb gcc libc6-dev locales python3 xauth xvfb x11-utils dbus-x11 fonts-dejavu-core
+apt-get install -y --no-install-recommends binutils ffmpeg gdb gcc libc6-dev locales python3 xauth xvfb x11-utils dbus-x11 fonts-dejavu-core time
 locale-gen de_DE.UTF-8
 TEST_LOG_DIR=/diagnostics bash "$here/test.sh" "$here/candidate"
+
+python3 "$here/tests/quality.py" --self-test
+python3 "$here/tests/quality.py" \
+    --candidate "$here/candidate/HandBrakeCLI" \
+    --reference "$here/reference/HandBrakeCLI" --diagnostics /diagnostics
