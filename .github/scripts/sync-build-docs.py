@@ -12,6 +12,7 @@ import unittest
 REPO = "MrSepp/HandBrake-PSYEX-Ubuntu"
 WORKFLOW_ID = 467290551
 HISTORY = Path("docs/build-history.json")
+RECOVERIES = Path("docs/release-recoveries.json")
 BASE = f"https://github.com/{REPO}"
 TAG_RE = re.compile(r"v[0-9]+\.[0-9]+\.[0-9]+-essential[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9]+)?-build\.[1-9][0-9]*\.[1-9][0-9]*")
 CONCLUSIONS = {"success", "failure", "cancelled", "skipped", "timed_out", "action_required",
@@ -80,7 +81,29 @@ def release_matches(release, run):
     return sorted(names) == sorted([f"ghb-{suffix}", f"HandBrakeCLI-{suffix}", "sha256.txt"])
 
 
-def make_record(run, jobs, releases):
+def verified_manual_recovery(run, states, release, recoveries):
+    """Match independently recorded, byte-verified recovery evidence to the release."""
+    if not release or states.get("build") != "success" or states.get("validate") != "success":
+        return False
+    if states.get("publish") != "failure":
+        return False
+    for recovery in recoveries:
+        if (recovery.get("run_id"), recovery.get("attempt"), recovery.get("head_sha"),
+                recovery.get("release_tag")) != (run["id"], run["run_attempt"], run["head_sha"], release["tag_name"]):
+            continue
+        if not (isinstance(recovery.get("artifact_id"), int) and recovery["artifact_id"] > 0
+                and re.fullmatch(r"sha256:[a-f0-9]{64}", recovery.get("artifact_digest", ""))):
+            continue
+        expected = recovery.get("assets", {})
+        actual = {a["name"]: a.get("digest") for a in release.get("assets", [])}
+        if (len(expected) == len(actual) == 3 and expected == actual
+                and all(isinstance(digest, str) and re.fullmatch(r"sha256:[a-f0-9]{64}", digest)
+                        for digest in actual.values())):
+            return True
+    return False
+
+
+def make_record(run, jobs, releases, recoveries=()):
     valid_run(run)
     states = {}
     failed_steps = []
@@ -98,13 +121,16 @@ def make_record(run, jobs, releases):
     published = matched[0]["tag_name"] if matched else None
     verified = bool(published and run["conclusion"] == "success"
                     and all(states.get(k) == "success" for k in ("build", "validate", "publish")))
-    return {
+    record = {
         "run_id": int(run["id"]), "run_number": int(run["run_number"]),
         "attempt": int(run["run_attempt"]), "head_sha": run["head_sha"],
         "completed_at": run["updated_at"], "conclusion": run["conclusion"],
         "jobs": states, "failed_steps": failed_steps,
         "release_tag": published, "release_verified": verified,
     }
+    if verified_manual_recovery(run, states, matched[0] if matched else None, recoveries):
+        record["manual_recovery_verified"] = True
+    return record
 
 
 def managed(path, marker, content):
@@ -120,6 +146,8 @@ def release_cell(record):
     tag = record["release_tag"]
     if not tag:
         return "Kein zugeordneter Release"
+    if record.get("manual_recovery_verified"):
+        return tag_link(tag) + " (manuell veröffentlicht; SHA-256 verifiziert)"
     return tag_link(tag) + (" (verifiziert)" if record["release_verified"] else " (nicht vollständig verifiziert)")
 
 
@@ -133,6 +161,8 @@ def render(records, latest_release, root=Path(".")):
     latest_record = next((r for r in records if r["release_tag"] == tag), None)
     integrity = ("vollständig verifizierter Release" if latest_record and latest_record["release_verified"]
                  else "GitHub Latest; vollständige CI-Verifikation nicht in der Historie bestätigt")
+    if latest_record and latest_record.get("manual_recovery_verified"):
+        integrity = "manuell veröffentlicht; Build und Validate bestanden, SHA-256 verifiziert; automatischer Publish fehlgeschlagen"
     newest_run = f"[{newest['run_number']}.{newest['attempt']}]({run_id_link(newest)})"
     managed(root / "README.md", "build-status",
             f"**Aktueller GitHub-Release:** {tag_link(tag)} ({integrity}).\n\n"
@@ -164,7 +194,7 @@ def render(records, latest_release, root=Path(".")):
     else:
         status.append("Keine fehlgeschlagenen Schritte in der erfassten Historie.")
     status += ["", "Qualitätsberichte und Diagnosen sind im jeweiligen Actions-Lauf verfügbar, sofern deren Aufbewahrungsfrist noch nicht abgelaufen ist.",
-               "Die Historie gibt GitHub-Ergebnisse wieder; ein erfolgreicher Prüflauf ohne Publish ist kein Release.", ""]
+               "Die Historie gibt GitHub-Ergebnisse wieder. Bei manueller Wiederherstellung bleiben CI-Fehler sichtbar; die unabhängige Verifikation ist in [release-recoveries.json](docs/release-recoveries.json) dokumentiert.", ""]
     (root / "BUILD-STATUS.md").write_text("\n".join(status))
     dest = root / HISTORY
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -195,7 +225,8 @@ def synchronize():
             for job in page["jobs"]]
     releases = [r for page in api("releases?per_page=100", True) for r in page]
     latest = api("releases/latest")
-    save(make_record(run, jobs, releases), latest)
+    recoveries = json.loads(RECOVERIES.read_text()) if RECOVERIES.exists() else []
+    save(make_record(run, jobs, releases, recoveries), latest)
 
 
 class ResultTests(unittest.TestCase):
@@ -221,6 +252,22 @@ class ResultTests(unittest.TestCase):
         record = make_record(self.run, self.jobs, [self.release])
         self.assertFalse(record["release_verified"])
         self.assertIsNotNone(record["release_tag"])
+
+    def test_manual_recovery(self):
+        self.run["conclusion"] = "failure"
+        self.jobs[-1]["conclusion"] = "failure"
+        for a in self.release["assets"]:
+            a["digest"] = "sha256:" + "b" * 64
+        recovery = {"run_id": 123, "attempt": 1, "head_sha": self.run["head_sha"],
+                    "release_tag": self.release["tag_name"], "artifact_id": 1,
+                    "artifact_digest": "sha256:" + "a" * 64,
+                    "assets": {a["name"]: a["digest"] for a in self.release["assets"]}}
+        record = make_record(self.run, self.jobs, [self.release], [recovery])
+        self.assertTrue(record["manual_recovery_verified"])
+        self.assertFalse(record["release_verified"])
+        self.release["assets"][0]["digest"] = "sha256:" + "c" * 64
+        self.assertFalse(make_record(self.run, self.jobs, [self.release], [recovery])
+                         .get("manual_recovery_verified", False))
 
     def test_validation_only(self):
         self.jobs[-1]["conclusion"] = "skipped"

@@ -1,0 +1,16 @@
+[
+  {
+    "run_id": 51841356179,
+    "attempt": 1,
+    "head_sha": "39453fcab57a71825a36a6d7279c5200d858a54c",
+    "release_tag": "v1.12.0-essential4.3.1-fast-build.7.3",
+    "artifact_id": 17871471756,
+    "artifact_digest": "sha256:1ef075b5ce14bd4a6b2f47bf23227dc9d0b02da1f40abf9336a70d2776d3244f",
+    "verified_at": "2026-12-25T20:51:35Z",
+    "assets": {
+      "ghb-1.12.0-essential4.3.1-fast-build.7.3-ubuntu26.04-amd64": "sha256:872969e3e090a821a89efb9f1e7b0d41bf25beb574ff2dd4ad82521017021109",
+      "HandBrakeCLI-1.12.0-essential4.3.1-fast-build.7.3-ubuntu26.04-amd64": "sha256:b4f7f0a2819effc129498de6e76ae65dbb4b635a5da1765154fe2458f6480e4c",
+      "sha256.txt": "sha256:9c481a4fd23a4bd40040b1a1605dcb71703db93fa04b8a3c0d21730a90611c9c"
+    }
+  }
+]

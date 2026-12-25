@@ -11,7 +11,7 @@ Inoffizielle native HandBrake-Builds mit SVT-AV1-Essential für Ubuntu/Xubuntu 2
 | Zielsystem | Ubuntu 26.04 LTS, x86-64 |
 
 <!-- build-status:start -->
-**Aktueller GitHub-Release:** [v1.12.0-essential4.3.1-fast-build.7.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.7.1) (vollständig verifizierter Release).
+**Aktueller GitHub-Release:** [v1.12.0-essential4.3.1-fast-build.7.3](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.7.3) (manuell veröffentlicht; Build und Validate bestanden, SHA-256 verifiziert; automatischer Publish fehlgeschlagen).
 
 **Letzter dokumentierter CI-Lauf:** [9.2](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51841356179/attempts/2) — fehlgeschlagen. [Prüfstatus und Build-Historie](BUILD-STATUS.md).
 <!-- build-status:end -->

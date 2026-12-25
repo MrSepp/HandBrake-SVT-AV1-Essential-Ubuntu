@@ -1,6 +1,6 @@
 # Build- und Release-Status
 
-**GitHub Latest:** [v1.12.0-essential4.3.1-fast-build.7.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.7.1) — vollständig verifizierter Release.
+**GitHub Latest:** [v1.12.0-essential4.3.1-fast-build.7.3](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.7.3) — manuell veröffentlicht; Build und Validate bestanden, SHA-256 verifiziert; automatischer Publish fehlgeschlagen.
 
 **Letzter dokumentierter CI-Lauf:** [9.2](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51841356179/attempts/2) — fehlgeschlagen.
 Commit: [`39453fcab57a`](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/commit/39453fcab57a71825a36a6d7279c5200d858a54c).
@@ -10,16 +10,16 @@ Letzte Aktualisierung des abgeschlossenen Laufs (UTC): `2026-12-25T20:43:46Z`.
 
 | Datei | Bytes | GitHub-Digest |
 | --- | ---: | --- |
-| ghb-1.12.0-essential4.3.1-fast-build.7.1-ubuntu26.04-amd64 | 88757744 | `sha256:b8602008883c2c2095bdc4a8cdeb3def74635fc0bd3883b336220575fe7f9a11` |
-| HandBrakeCLI-1.12.0-essential4.3.1-fast-build.7.1-ubuntu26.04-amd64 | 61848040 | `sha256:e2b9b3462ca5461988c2f72310a34bcb0c82cce88d821ddff3340164271d746f` |
-| sha256.txt | 259 | `sha256:3bc89a646f069b3d6a689198a630dd0db5f570257238bf40933fb6c0066b6f5d` |
+| ghb-1.12.0-essential4.3.1-fast-build.7.3-ubuntu26.04-amd64 | 88757744 | `sha256:872969e3e090a821a89efb9f1e7b0d41bf25beb574ff2dd4ad82521017021109` |
+| HandBrakeCLI-1.12.0-essential4.3.1-fast-build.7.3-ubuntu26.04-amd64 | 61848040 | `sha256:b4f7f0a2819effc129498de6e76ae65dbb4b635a5da1765154fe2458f6480e4c` |
+| sha256.txt | 259 | `sha256:9c481a4fd23a4bd40040b1a1605dcb71703db93fa04b8a3c0d21730a90611c9c` |
 
 ## Build-Historie
 
 | GitHub-Lauf | Ergebnis | Build / Validate / Publish | Release |
 | --- | --- | --- | --- |
 | [9.2](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51841356179/attempts/2) | fehlgeschlagen | bestanden / bestanden / fehlgeschlagen | Kein zugeordneter Release |
-| [9.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51841356179/attempts/1) | fehlgeschlagen | bestanden / bestanden / fehlgeschlagen | Kein zugeordneter Release |
+| [9.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51841356179/attempts/1) | fehlgeschlagen | bestanden / bestanden / fehlgeschlagen | [v1.12.0-essential4.3.1-fast-build.7.3](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.7.3) (manuell veröffentlicht; SHA-256 verifiziert) |
 | [8.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51838400590/attempts/1) | fehlgeschlagen | bestanden / fehlgeschlagen / übersprungen | Kein zugeordneter Release |
 | [7.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51755748437/attempts/1) | bestanden | bestanden / bestanden / bestanden | [v1.12.0-essential4.3.1-fast-build.7.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.7.1) (verifiziert) |
 | [6.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51726385118/attempts/1) | fehlgeschlagen | bestanden / fehlgeschlagen / übersprungen | Kein zugeordneter Release |
@@ -32,4 +32,4 @@ Letzte Aktualisierung des abgeschlossenen Laufs (UTC): `2026-12-25T20:43:46Z`.
 - [6.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51726385118/attempts/1): validate: Validate in a clean Ubuntu 26.04 runtime
 
 Qualitätsberichte und Diagnosen sind im jeweiligen Actions-Lauf verfügbar, sofern deren Aufbewahrungsfrist noch nicht abgelaufen ist.
-Die Historie gibt GitHub-Ergebnisse wieder; ein erfolgreicher Prüflauf ohne Publish ist kein Release.
+Die Historie gibt GitHub-Ergebnisse wieder. Bei manueller Wiederherstellung bleiben CI-Fehler sichtbar; die unabhängige Verifikation ist in [release-recoveries.json](docs/release-recoveries.json) dokumentiert.

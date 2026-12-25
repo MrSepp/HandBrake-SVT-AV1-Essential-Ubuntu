@@ -8,13 +8,19 @@ Releases sind über ihre Tags eindeutig dem jeweiligen Quellstand und CI-Lauf zu
 | GitHub-Lauf | Ergebnis | Build / Validate / Publish | Release |
 | --- | --- | --- | --- |
 | [9.2](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51841356179/attempts/2) | fehlgeschlagen | bestanden / bestanden / fehlgeschlagen | Kein zugeordneter Release |
-| [9.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51841356179/attempts/1) | fehlgeschlagen | bestanden / bestanden / fehlgeschlagen | Kein zugeordneter Release |
+| [9.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51841356179/attempts/1) | fehlgeschlagen | bestanden / bestanden / fehlgeschlagen | [v1.12.0-essential4.3.1-fast-build.7.3](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.7.3) (manuell veröffentlicht; SHA-256 verifiziert) |
 | [8.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51838400590/attempts/1) | fehlgeschlagen | bestanden / fehlgeschlagen / übersprungen | Kein zugeordneter Release |
 | [7.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51755748437/attempts/1) | bestanden | bestanden / bestanden / bestanden | [v1.12.0-essential4.3.1-fast-build.7.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.7.1) (verifiziert) |
 | [6.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51726385118/attempts/1) | fehlgeschlagen | bestanden / fehlgeschlagen / übersprungen | Kein zugeordneter Release |
 <!-- build-history:end -->
 
-## Build 7.3 — Korrektur des Prüfverfahrens nach CI-Lauf 8.1
+## [Build 7.3](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.7.3) — 2026-12-25
+
+- CI 9.1: Kompilierung und sämtliche erweiterten Qualitäts-Gates bestanden. In den drei RF30-Szenarien keine SSIM- oder PSNR-Abweichung zu Build 7.1.
+- Automatischer Publish scheiterte mit HTTP 403; auch der isolierte Wiederholungsversuch 9.2 schlug fehl. Release aus den unveränderten geprüften Artefakten manuell wiederhergestellt, SHA-256 von Archiv und allen Release-Assets abgeglichen, Quellcommit und Latest-Status verifiziert. Kein neuer Build.
+- Die konkrete Ursache des GitHub-403 bleibt offen; die automatische Release-Logik wurde nicht als repariert gewertet.
+
+### Korrektur des Prüfverfahrens nach CI-Lauf 8.1
 
 - Build 7.2 (CI-Lauf 8.1) kompilierte erfolgreich; HLG, HDR10, VFR, Audio, Untertitel und 480-Frame-Test bestanden. Das Qualitäts-Gate wurde beim Speichern der ersten Referenz-Messdaten durch `OSError: [Errno 18] Invalid cross-device link` abgebrochen, nicht durch eine festgestellte Bildqualitätsregression.
 - SSIM-/PSNR-Frameprotokolle werden nun aus dem temporären Container-Dateisystem in das Diagnose-Bindmount kopiert statt umbenannt. Die Regressionstests prüfen die tatsächliche Dateisystemgrenze und vollständige Logdateien.

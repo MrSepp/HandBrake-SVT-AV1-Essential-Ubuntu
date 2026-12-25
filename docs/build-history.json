@@ -32,8 +32,9 @@
     "failed_steps": [
       "publish: Publish versioned release and verify assets"
     ],
-    "release_tag": null,
-    "release_verified": false
+    "release_tag": "v1.12.0-essential4.3.1-fast-build.7.3",
+    "release_verified": false,
+    "manual_recovery_verified": true
   },
   {
     "run_id": 51838400590,
