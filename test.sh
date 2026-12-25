@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-2.0-only
-set -euo pipefail
+set -Eeuo pipefail
+trap 'status=$?; echo "Validation failed at line $LINENO, exit $status: $BASH_COMMAND" >&2' ERR
 here=$(cd -- "$(dirname -- "$0")" && pwd)
 # shellcheck source=versions.env
 source "$here/versions.env"
@@ -135,12 +136,15 @@ for lang in C.UTF-8 de_DE.UTF-8; do
         done
     done
 done
-# The upstream parser is intentionally unchanged. Test a valid fractional
-# Essential option under the documented C locale; old fractional QP scale is
-# now invalid irrespective of locale.
-run_encode decimal.log 180 "$bin/HandBrakeCLI" "${args[@]}" -i input.mkv -e svt_av1_10bit -x "$opts:ac-bias=1.5" -o decimal.mkv
-verify_log decimal.log
-verify_video decimal.mkv yuv420p10le 48
+# HandBrake scopes SVT numeric parameter parsing to a C numeric locale.
+# Test fractional values in both locales, not just integer-only parameters.
+for lang in C.UTF-8 de_DE.UTF-8; do
+    envargs=(LC_ALL="$lang")
+    if [[ $lang == de_DE.UTF-8 ]]; then envargs+=(LD_PRELOAD="$tmp/locale-test.so"); fi
+    run_encode "decimal-$lang.log" 180 /usr/bin/env "${envargs[@]}" "$bin/HandBrakeCLI"         "${args[@]}" -i input.mkv -e svt_av1_10bit -x "$opts:ac-bias=1.5" -o "decimal-$lang.mkv"
+    verify_log "decimal-$lang.log"
+    verify_video "decimal-$lang.mkv" yuv420p10le 48
+done
 for opt in 'qp-scale-compress-strength=1.5' 'spy-rd=1' 'hbd-mds=1'; do
     status=0
     timeout 60 "$bin/HandBrakeCLI" "${args[@]}" -i input.mkv -e svt_av1_10bit -x "$opt" -o bad.mkv > "bad-${opt%%=*}.log" 2>&1 || status=$?
@@ -166,16 +170,61 @@ ffprobe -v error -select_streams v:0 -show_entries stream=color_space,color_tran
 grep -Fx color_space=bt2020nc hdr-source-colors.log
 grep -Fx color_transfer=smpte2084 hdr-source-colors.log
 grep -Fx color_primaries=bt2020 hdr-source-colors.log
-run_encode hdr.log 180 "$bin/HandBrakeCLI" "${args[@]}" -i hdr.mkv -e svt_av1_10bit -x "$opts" -o hdr-out.mkv
-verify_log hdr.log
-verify_video hdr-out.mkv yuv420p10le 48
-ffprobe -v error -select_streams v:0 -show_entries stream=color_space,color_transfer,color_primaries -of default=nw=1 hdr-out.mkv > hdr-colors.log
-grep -Fx color_space=bt2020nc hdr-colors.log
-grep -Fx color_transfer=smpte2084 hdr-colors.log
-grep -Fx color_primaries=bt2020 hdr-colors.log
-ffprobe -v error -select_streams v:0 -show_frames -show_entries frame_side_data=side_data_type -of default=nw=1 hdr-out.mkv > hdr-metadata.log
-grep -F 'Mastering display metadata' hdr-metadata.log >/dev/null
-grep -F 'Content light level metadata' hdr-metadata.log >/dev/null
+# In MKV, the source may carry only some CICP fields in the track header;
+# the HEVC bitstream supplies the rest. Verify the input and output metadata
+# in decoded frames, in addition to the container-level color tags.
+for lang in C.UTF-8 de_DE.UTF-8; do
+    envargs=(LC_ALL="$lang")
+    if [[ $lang == de_DE.UTF-8 ]]; then envargs+=(LD_PRELOAD="$tmp/locale-test.so"); fi
+    name="hdr-$lang"
+    run_encode "$name.log" 180 /usr/bin/env "${envargs[@]}" "$bin/HandBrakeCLI"         "${args[@]}" -i hdr.mkv -e svt_av1_10bit -x "$opts" -o "$name.mkv"
+    verify_log "$name.log"
+    grep -F 'color profile: 9-16-9' "$name.log"
+    verify_video "$name.mkv" yuv420p10le 48
+    ffprobe -v error -select_streams v:0 -show_entries stream=color_space,color_transfer,color_primaries -of default=nw=1 "$name.mkv" > "$name-colors.log"
+    cat "$name-colors.log"
+    grep -Fx color_space=bt2020nc "$name-colors.log"
+    grep -Fx color_transfer=smpte2084 "$name-colors.log"
+    grep -Fx color_primaries=bt2020 "$name-colors.log"
+done
+python3 - <<'HDRTEST'
+import json
+import subprocess
+from fractions import Fraction
+def frames(file):
+    return json.loads(subprocess.check_output([
+        "ffprobe", "-v", "error", "-select_streams", "v:0", "-show_frames",
+        "-show_entries", "frame=color_space,color_transfer,color_primaries:frame_side_data",
+        "-of", "json", file
+    ]))["frames"]
+def metadata(file):
+    result = {}
+    fs = frames(file)
+    with open(file + "-frames.log", "w") as log:
+        json.dump(fs, log, indent=2)
+    assert len(fs) == 48, (file, len(fs))
+    for f in fs:
+        assert (f.get("color_space"), f.get("color_transfer"), f.get("color_primaries")) == (
+            "bt2020nc", "smpte2084", "bt2020"), (file, f)
+        for sd in f.get("side_data_list", []):
+            if sd["side_data_type"] in ("Mastering display metadata", "Content light level metadata"):
+                result[sd["side_data_type"]] = sd
+    assert set(result) == {"Mastering display metadata", "Content light level metadata"}, (file, result)
+    return result
+src = metadata("hdr.mkv")
+for file in ("hdr-C.UTF-8.mkv", "hdr-de_DE.UTF-8.mkv"):
+    dst = metadata(file)
+    for k in ("max_content", "max_average"):
+        assert dst["Content light level metadata"][k] == src["Content light level metadata"][k], (file, k)
+    # HEVC and AV1 use different fixed-point scales.
+    for k in ("red_x", "red_y", "green_x", "green_y", "blue_x", "blue_y",
+              "white_point_x", "white_point_y", "min_luminance", "max_luminance"):
+        a = float(Fraction(src["Mastering display metadata"][k]))
+        b = float(Fraction(dst["Mastering display metadata"][k]))
+        tolerance = 0.00015 if k != "max_luminance" else 0.01
+        assert abs(a-b) <= tolerance, (file, k, a, b)
+    print(file, "HDR10 color and static metadata verified")
+HDRTEST
 
 # Actual variable frame durations (40 and 80 ms), not just VFR mode on CFR footage.
 ffmpeg -v error -f lavfi -i 'testsrc2=size=1920x1022:rate=25:duration=4' \

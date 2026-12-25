@@ -4,7 +4,7 @@
 
 Die Versionen stehen in [`versions.env`](versions.env). [`prepare.sh`](prepare.sh) lädt die HandBrake-, SVT-AV1-Essential- und cargo-c-Archive, prüft SHA-256 und den HandBrake-Commit und wendet [`essential.patch`](essential.patch) ohne Fuzz an. [`svt-alignment.patch`](svt-alignment.patch) wird als A03 im regulären HandBrake-Contrib-Build auf Essential angewendet.
 
-Die Integration ersetzt die reguläre SVT-AV1-Bibliothek durch Essential. Die 10-Bit-Encoder-ID bleibt erhalten; die separate 8-Bit-Ausgabe entfällt. Encodername, Versionsmeldung und GTK-Konfigurationspfad werden angepasst. Die A01-Korrektur von HandBrake bleibt erhalten; A02 für reguläres SVT-AV1 entfällt, da Essential die PD0-Neighbor-Arrays selbst bindet. A03 stellt die ausgerichtete Allokation und passende Freigabe von ModeDecisionContext sicher. Ungültige Encoderoptionen führen zum Abbruch; die numerische Parsung der Bibliothek wird nicht verändert.
+Die Integration ersetzt die reguläre SVT-AV1-Bibliothek durch Essential. Die 10-Bit-Encoder-ID bleibt erhalten; die separate 8-Bit-Ausgabe entfällt. Encodername, Versionsmeldung und GTK-Konfigurationspfad werden angepasst. Die A01-Korrektur von HandBrake bleibt erhalten; A02 für reguläres SVT-AV1 entfällt, da Essential die PD0-Neighbor-Arrays selbst bindet. A03 stellt die ausgerichtete Allokation und passende Freigabe von ModeDecisionContext sicher. Ungültige Encoderoptionen führen zum Abbruch. [`hdr-metadata.patch`](hdr-metadata.patch) ergänzt fehlende Container-Farbinformationen feldweise aus dem decodierten Bitstream und verwendet beim SVT-Parameterparsing eine lokale C-Zahlen-Locale im Encoder-Thread.
 
 ## Lokaler Build
 
@@ -51,10 +51,10 @@ Die Kompilierung liefert einen privaten Kandidaten mit SHA-256. Der separate Val
 - x86-64-ELF, ausführbare Dateien, vollständige dynamische Auflösung und statische SVT-Verlinkung; GLIBC-Anforderung höchstens 2.43, keine RPATH/RUNPATH-Einträge oder AVX-512-ISA-Mindestanforderung;
 - GTK-Hilfe und sichtbares Fenster unter Xvfb, CLI-Version, Essential-Versions- und SIMD-Meldung;
 - vollständige 10-Bit-AV1-Encodes/Decodes aus 8- und 10-Bit-Eingaben unter C- und deutscher Locale, jeweils automatische SIMD-Erkennung und AVX2;
-- gültige Dezimaloption im C-Locale und Ablehnung inkompatibler Optionen;
-- Film-Grain-Signalisierung, HDR10-Farbraum und statische HDR-Metadaten;
+- gültige Dezimaloption unter C- und deutscher Locale sowie Ablehnung inkompatibler Optionen;
+- Film-Grain-Signalisierung, HDR10-Farbraum, Transferfunktion, Primärfarben und numerische statische HDR-Metadaten unter beiden Locales;
 - MKV mit 1920 × 1022, VFR-Zeitstempeln, RF 30, Preset 4, AAC-Passthrough (Paketinhalt) und vollständiger Dekodierung.
 
-Der numerische Parser bleibt unverändert. Der deutsche CLI-Test aktiviert `setlocale` nur im Testprozess. Bei einem Signalabsturz wird der betroffene Test unter GDB zu Diagnosezwecken wiederholt; optimierte SVT-Symbole bleiben erhalten. Nicht abgedeckt: interaktive Bedienung, QSV auf realer Hardware, vollständige Dolby-Vision-/Untertitel-/Audioformatmatrix und Langzeitstabilität.
+Der numerische SVT-Parser selbst bleibt unverändert. HandBrake begrenzt die C-Zahlen-Locale auf die SVT-Parameterverarbeitung. Der deutsche CLI-Test aktiviert `setlocale` nur im Testprozess. Bei einem Signalabsturz wird der betroffene Test unter GDB zu Diagnosezwecken wiederholt; optimierte SVT-Symbole bleiben erhalten. Nicht abgedeckt: interaktive Bedienung, QSV auf realer Hardware, vollständige Dolby-Vision-/Untertitel-/Audioformatmatrix und Langzeitstabilität.
 
 Der Publish-Job prüft die getesteten Dateien, lädt sie in einen Release-Entwurf hoch, verifiziert dessen exakte Assets und Bytes und veröffentlicht ihn erst dann. Danach werden Tag und Assets nochmals geprüft. Veröffentlichte Assets werden nicht ersetzt; ein älterer erneut ausgeführter Lauf darf einen neueren Release nicht als „Latest“ verdrängen.

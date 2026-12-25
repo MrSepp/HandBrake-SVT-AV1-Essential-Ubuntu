@@ -6,6 +6,10 @@ Releases sind über ihre Tags eindeutig dem jeweiligen Quellstand und CI-Lauf zu
 
 [CI-Build 5.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51676731643) wurde nicht erfolgreich abgeschlossen; kein Release aus diesem Lauf. Versionsstatus: [Releases](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases).
 
+[CI-Build 6.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51726385118) kompiliert erfolgreich; ABI-, GTK-, SIMD-, Locale- und Film-Grain-Tests bestanden. Die abschließende HDR10-Prüfung deckte einen Fehler in der HandBrake-Farbmetadatenübernahme auf; Veröffentlichung blockiert.
+
+- Feldweiser Fallback fehlender Container-CICP-Werte aus dem decodierten Video anstelle verfrühter SDR-Standardwerte.
+- Thread-lokale C-Zahlen-Locale für SVT-Parameter, einschließlich HDR10-Metadaten; GUI-Sprache bleibt erhalten. HDR10-Prüfung untersucht beide Locales, Pixel- und Farbsignalisierung sowie die numerischen Mastering- und Content-Light-Metadaten.
 - Korrektur der Speicher-Ausrichtung von ModeDecisionContext mit gepaarter Allokation/Freigabe in Essential.
 - CI: getrennte Kompilierung, saubere Ubuntu-26.04-Laufzeitprüfung, optimierte Encoder-Symbole und Backtrace bei Abstürzen, private Diagnose-Artefakte.
 - Erweiterte Release-Gates für ABI, GTK-Fenster, beide SIMD-Pfade, HDR10, Film Grain, tatsächliche VFR-Zeitstempel sowie AAC-Paketinhalt. Prüfung hochgeladener Assets vor Veröffentlichungsfreigabe.
@@ -13,7 +17,7 @@ Releases sind über ihre Tags eindeutig dem jeweiligen Quellstand und CI-Lauf zu
 - Wechsel von SVT-AV1-PSYEX 3.0.2-B auf SVT-AV1-Essential 4.3.1-fast bei HandBrake 1.12.0.
 - AV1-Ausgabe ausschließlich in 10 Bit; 8- und 10-Bit-Eingaben werden unterstützt. Interne Encoder-ID `svt_av1_10bit` bleibt erhalten.
 - Separates GTK-Konfigurationsverzeichnis `ghb-essential`; bisherige PSYEX-Einstellungen bleiben unabhängig.
-- Encodername und Versionsmeldung aktualisiert; inkompatible PSYEX-Parameter werden nicht übernommen. Numerischer Parser unverändert.
+- Encodername und Versionsmeldung aktualisiert; inkompatible PSYEX-Parameter werden nicht übernommen. SVT-Parser unverändert; HandBrake verwendet für ihn eine thread-lokale C-Zahlen-Locale.
 - CI erweitert: Locale-Tests, AV1-Dekodierung, SIMD, Negativtests und MKV/AAC-Passthrough.
 - Release-Format: einzelne native Ubuntu-26.04-Binärdateien und `sha256.txt`.
 

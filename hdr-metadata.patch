@@ -1,0 +1,101 @@
+--- a/libhb/scan.c
++++ b/libhb/scan.c
+@@ -1339,9 +1339,22 @@
+                  (title->color_matrix   != HB_COLR_MAT_UNDEF &&
+                   title->color_matrix != HB_COLR_MAT_UNSET))
+         {
+-            title->color_prim     = hb_get_color_prim(title->color_prim, vid_info.geometry, vid_info.rate);
+-            title->color_transfer = hb_get_color_transfer(title->color_transfer);
+-            title->color_matrix   = hb_get_color_matrix(title->color_matrix, vid_info.geometry);
++            // Prefer explicit container values individually. If only some CICP
++            // fields were signalled in the container, fill the others from the
++            // decoded stream before applying the ordinary unknown-value defaults.
++            // Otherwise a partially tagged HDR10 MKV can be misclassified as SDR.
++            int prim = (title->color_prim == HB_COLR_PRI_UNDEF ||
++                        title->color_prim == HB_COLR_PRI_UNSET) ?
++                       vid_info.color_prim : title->color_prim;
++            int transfer = (title->color_transfer == HB_COLR_TRA_UNDEF ||
++                            title->color_transfer == HB_COLR_TRA_UNSET) ?
++                           vid_info.color_transfer : title->color_transfer;
++            int matrix = (title->color_matrix == HB_COLR_MAT_UNDEF ||
++                          title->color_matrix == HB_COLR_MAT_UNSET) ?
++                         vid_info.color_matrix : title->color_matrix;
++            title->color_prim     = hb_get_color_prim(prim, vid_info.geometry, vid_info.rate);
++            title->color_transfer = hb_get_color_transfer(transfer);
++            title->color_matrix   = hb_get_color_matrix(matrix, vid_info.geometry);
+         }
+         else if ((title->dovi.dv_profile == 5 ||
+                  (title->dovi.dv_profile == 10 && title->dovi.dv_bl_signal_compatibility_id == 0)) &&
+--- a/libhb/encsvtav1.c
++++ b/libhb/encsvtav1.c
+@@ -14,6 +14,8 @@
+ #include "handbrake/hdr10plus.h"
+ #include "handbrake/dovi_common.h"
+ #include "handbrake/extradata.h"
++
++#include <locale.h>
+ 
+ #include "libavutil/avutil.h"
+ #include "svt-av1/EbSvtAv1ErrorCodes.h"
+@@ -226,6 +228,24 @@
+     // the frames timestamps and use the values below
+     param->frame_rate_numerator = job->orig_vrate.num;
+     param->frame_rate_denominator = job->orig_vrate.den;
++
++    // SVT's comma-delimited HDR metadata and decimal encoder options use
++    // ASCII decimal points. Keep the GUI locale intact and scope the C numeric
++    // locale to this worker thread while formatting and parsing parameters.
++    locale_t numeric_locale = newlocale(LC_NUMERIC_MASK, "C", (locale_t)0);
++    if (!numeric_locale)
++    {
++        hb_error("encsvtav1: cannot create C numeric locale");
++        return 1;
++    }
++    locale_t previous_locale = uselocale(numeric_locale);
++    if (!previous_locale)
++    {
++        freelocale(numeric_locale);
++        hb_error("encsvtav1: cannot activate C numeric locale");
++        return 1;
++    }
++    int invalid_option = 0;
+ 
+     // HDR10 Static metadata
+     if (job->color_transfer == HB_COLR_TRA_SMPTEST2084)
+@@ -250,7 +270,8 @@
+             EbErrorType ret = svt_av1_enc_parse_parameter(param, "mastering-display", mastering_display_color_volume);
+             if (ret != EB_ErrorNone)
+             {
+-                hb_log("encsvtav1: error parsing option mastering-display: %s", mastering_display_color_volume);
++                hb_error("encsvtav1: error parsing option mastering-display: %s", mastering_display_color_volume);
++                invalid_option = 1;
+             }
+         }
+ 
+@@ -264,7 +285,8 @@
+             EbErrorType ret = svt_av1_enc_parse_parameter(param, "content-light", content_light_level);
+             if (ret != EB_ErrorNone)
+             {
+-                hb_log("encsvtav1: error parsing option content-light: %s", content_light_level);
++                hb_error("encsvtav1: error parsing option content-light: %s", content_light_level);
++                invalid_option = 1;
+             }
+         }
+     }
+@@ -274,7 +296,6 @@
+     {
+         encoder_options = hb_encopts_to_dict(job->encoder_options, job->vcodec);
+     }
+-    int invalid_option = 0;
+     // Iterate through encoder_options and parse the options
+     hb_dict_iter_t iter;
+     for (iter  = hb_dict_iter_init(encoder_options);
+@@ -295,6 +316,8 @@
+         free(str);
+     }
+     hb_dict_free(&encoder_options);
++    uselocale(previous_locale);
++    freelocale(numeric_locale);
+     if (invalid_option)
+     {
+         return 1;

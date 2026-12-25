@@ -47,7 +47,7 @@ jobs:
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ${{ env.CCACHE_DIR }}
-          key: hb-ccache-26.04-amd64-${{ steps.toolchain.outputs.fingerprint }}-${{ hashFiles('build.sh', 'prepare.sh', 'essential.patch', 'svt-alignment.patch', 'versions.env', 'dependencies.txt') }}
+          key: hb-ccache-26.04-amd64-${{ steps.toolchain.outputs.fingerprint }}-${{ hashFiles('build.sh', 'prepare.sh', 'essential.patch', 'hdr-metadata.patch', 'svt-alignment.patch', 'versions.env', 'dependencies.txt') }}
           restore-keys: |
             hb-ccache-26.04-amd64-${{ steps.toolchain.outputs.fingerprint }}-
       - name: Cache downloaded Rust crates

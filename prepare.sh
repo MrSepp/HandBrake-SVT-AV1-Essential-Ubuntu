@@ -33,4 +33,5 @@ mkdir -p src/download
 mv "$archive" "src/download/$archive"
 tar xzf cc.tar.gz -C tools cargo-capi cargo-cbuild cargo-cinstall
 patch -d src -p1 --batch --forward --fuzz=0 < "$here/essential.patch"
+patch -d src -p1 --batch --forward --fuzz=0 < "$here/hdr-metadata.patch"
 install -m 644 "$here/svt-alignment.patch" src/contrib/svt-av1/A03-essential-alignment.patch

@@ -76,7 +76,7 @@ GUI starten (im Download-Ordner):
 \`\`\`bash
 sha256sum --ignore-missing -c sha256.txt &&
 chmod +x "$gui" &&
-LC_ALL=C.UTF-8 ./$gui
+./$gui
 \`\`\`
 
 AV1-10-Bit-Ausgabe; 8- und 10-Bit-Eingaben. Getestet in sauberer Ubuntu-26.04-Laufzeitumgebung: GTK-Start, CLI, AVX2 und automatisches SIMD, Locale, Encode/Decode, HDR10, Film Grain, VFR und AAC-Passthrough. Kein interaktiver GUI-, Hardware- oder Langzeittest.

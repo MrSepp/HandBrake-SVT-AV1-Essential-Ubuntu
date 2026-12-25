@@ -25,7 +25,7 @@ Für einen Essential-Release die Dateien einer Version in einen eigenen Ordner h
 ```bash
 sha256sum --ignore-missing -c sha256.txt &&
 chmod +x ghb-*-essential*-ubuntu26.04-amd64 &&
-LC_ALL=C.UTF-8 ./ghb-*-essential*-ubuntu26.04-amd64
+./ghb-*-essential*-ubuntu26.04-amd64
 ```
 
 Für die CLI entsprechend den Dateinamen `HandBrakeCLI-…` verwenden. Die von GitHub automatisch angebotenen Source-Code-Archive sind keine Programmdateien. Die nativen Programme benötigen Systembibliotheken; siehe [Laufzeitabhängigkeiten](BUILD.md#laufzeitabhängigkeiten).
@@ -34,7 +34,7 @@ Für die CLI entsprechend den Dateinamen `HandBrakeCLI-…` verwenden. Die von G
 
 - Encoder: `AV1 10-bit (SVT-AV1-Essential)` (`svt_av1_10bit`). Auch 8-Bit-Eingabematerial kann verarbeitet werden; die AV1-Ausgabe hat 10 Bit.
 - Preset, RF und Tune werden über HandBrake gesteuert. Zusätzliche Encoderparameter sind optional. Essential und PSYEX nutzen unterschiedliche Parameter und Standardwerte.
-- Für gültige Dezimalparameter mit Punkt die Programme mit `LC_ALL=C.UTF-8` starten. Dies ändert nicht die System-Locale. Der SVT-Parser bleibt unverändert.
+- Dezimalparameter immer mit Punkt schreiben (z. B. `ac-bias=1.5`). HandBrake verwendet beim Formatieren und Parsen der SVT-Parameter intern eine C-Zahlen-Locale; die Sprache der Oberfläche und die System-Locale bleiben unverändert. Der SVT-Parser selbst bleibt unverändert.
 - Die GTK-Konfiguration liegt in `~/.config/ghb-essential` (bei Standard-XDG-Pfaden); frühere PSYEX-Installationen und Flatpak können parallel genutzt werden.
 - PSYEX-Releases bleiben als eigene Versionen verfügbar. Alte Jobs nicht mit unveränderten PSYEX-Optionen in Essential übernehmen. Presets einzeln importieren, prüfen und inkompatible Encoderoptionen entfernen. `spy-rd`, `hbd-mds` und ein nicht ganzzahliges `qp-scale-compress-strength` werden in dieser Version nicht unterstützt.
 
