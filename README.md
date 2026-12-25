@@ -10,6 +10,12 @@ Inoffizielle native HandBrake-Builds mit SVT-AV1-Essential für Ubuntu/Xubuntu 2
 | SVT-AV1-Essential | 4.3.1-fast |
 | Zielsystem | Ubuntu 26.04 LTS, x86-64 |
 
+<!-- build-status:start -->
+**Aktueller GitHub-Release:** [v1.12.0-essential4.3.1-fast-build.7.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.7.1) (vollständig verifizierter Release).
+
+**Letzter dokumentierter CI-Lauf:** [7.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51755748437/attempts/1) — bestanden. [Prüfstatus und Build-Historie](BUILD-STATUS.md).
+<!-- build-status:end -->
+
 ## Download und Start
 
 Die verfügbaren Essential-Builds sind unter [Releases](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases) zu finden. Historische Rückfalloption: [PSYEX 3.0.2-B / Build 4.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases/tag/v1.12.0-psyex3.0.2-B-build.4.1). Der aktuelle CI-Status ist unter [Actions](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions) einsehbar.
@@ -40,7 +46,7 @@ Für die CLI entsprechend den Dateinamen `HandBrakeCLI-…` verwenden. Die von G
 
 ## Releases
 
-Tags: `v<HandBrake>-essential<Encoder>-build.<Build>.<Revision>`. Standardmäßig entspricht die Build-Nummer GitHub-Lauf und -Versuch; ein bewusst angeforderter abweichender Release-Name (wie 7.2) ist über `release_build` möglich. Der CI-Lauf bleibt separat nachvollziehbar. Quellstände und Prüfsummen sind festgelegt. Builds starten ausschließlich manuell über GitHub Actions (kein Push- oder PR-Trigger). Releases werden erst nach sofortiger Binärprüfung, unabhängigen Tests in einer sauberen Ubuntu-26.04-Laufzeitumgebung, Qualitätsvergleich mit Build 7.1 und Prüfung der Release-Assets erzeugt. Die Option `publish` kann für einen reinen Prüflauf deaktiviert werden. Bestehende veröffentlichte Assets werden nicht überschrieben; ältere PSYEX-Releases bleiben unter ihren bisherigen Tags verfügbar.
+Tags: `v<HandBrake>-essential<Encoder>-build.<Build>.<Revision>`. Standardmäßig entspricht die Build-Nummer GitHub-Lauf und -Versuch; ein bewusst angeforderter abweichender Release-Name (wie 7.2) ist über `release_build` möglich. Der CI-Lauf bleibt separat nachvollziehbar. Quellstände und Prüfsummen sind festgelegt. Builds starten ausschließlich manuell über GitHub Actions (kein Push- oder PR-Trigger). Releases werden erst nach sofortiger Binärprüfung, unabhängigen Tests in einer sauberen Ubuntu-26.04-Laufzeitumgebung, Qualitätsvergleich mit Build 7.1 und Prüfung der Release-Assets erzeugt. Die Option `publish` kann für einen reinen Prüflauf deaktiviert werden. Nach jedem abgeschlossenen Main-Build aktualisiert ein eigener Dokumentationsworkflow README, Changelog und Build-Historie (auch bei Fehlern). Er kompiliert nicht erneut. Bestehende veröffentlichte Assets werden nicht überschrieben; ältere PSYEX-Releases bleiben unter ihren bisherigen Tags verfügbar.
 
 ## Herkunft und Lizenz
 

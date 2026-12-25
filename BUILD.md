@@ -85,3 +85,15 @@ Der feste Referenzstand ist [Build 7.1](https://github.com/MrSepp/HandBrake-PSYE
 - `quality-report.json`, Einzelbildmetriken, Encoder-Logs und Toolchain-/ABI-Diagnosen bleiben bei Erfolg wie Fehlschlag für 14 Tage als private Artefakte verfügbar.
 
 Weitere Ausbaustufen: kuratierte frei lizenzierte Realfilm-Clips, subjektive A/B-Analyse, VMAF (getrennt nach SDR/HDR), SSIMULACRA2/XPSNR und BD-Rate über ausreichend viele Bitratenpunkte; separat instrumentierte Sanitizer-/Fuzz- und Langzeittests, HDR10+/Dolby-Vision-Prüfung mit geeigneten Samples sowie wiederholbare CPU-/RAM-/Temperatur-/Energie-Benchmarks auf dem i5-12600H. Diese sind noch keine automatischen Release-Gates. Encoderparameter, Presets und Optimierungsflags wurden nicht geändert.
+
+
+## Automatische Dokumentationspflege
+
+Der separate [Dokumentationsworkflow](.github/workflows/build-documentation.yml) startet nach jedem abgeschlossenen HandBrake-Build von `main`, unabhängig vom Erfolg. Er liest ausschließlich GitHub-Lauf-, Job- und Release-Metadaten, führt keine Kandidaten oder heruntergeladenen Artefakte aus und aktualisiert:
+
+- `README.md`: aktueller GitHub-Release und letzter dokumentierter CI-Lauf.
+- `CHANGELOG.md`: persistente, nach Lauf/Versuch deduplizierte Build-Historie.
+- [BUILD-STATUS.md](BUILD-STATUS.md): Prüfstatus pro Job, Fehlerstufen, Release-Assets, Digests und Links.
+- `docs/build-history.json`: maschinenlesbare Build-Historie.
+
+Ein Release wird nur als vollständig CI-verifiziert ausgewiesen, wenn Build, Validate und Publish mit Erfolg abgeschlossen und die veröffentlichten Assets eindeutig dem Lauf und Quellstand zugeordnet wurden. Ein fehlgeschlagener oder reiner Prüflauf wird nicht als erfolgreicher Release ausgegeben. Die bestehende Release-Asset-Prüfung bleibt unverändert. Der Dokumentationsworkflow pusht nur die genannten Dokumentationsdateien; dadurch startet kein neuer HandBrake-Build. Bei einem Fehler in der Dokumentationspflege den Workflow manuell mit der abgeschlossenen Run-ID und optional der Attempt-Nummer starten.

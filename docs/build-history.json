@@ -1,0 +1,36 @@
+[
+  {
+    "run_id": 51755748437,
+    "run_number": 7,
+    "attempt": 1,
+    "head_sha": "c23278dee6b4730a1f8601b79ac17f765c17a8c9",
+    "completed_at": "2026-12-25T08:51:16Z",
+    "conclusion": "success",
+    "jobs": {
+      "build": "success",
+      "validate": "success",
+      "publish": "success"
+    },
+    "failed_steps": [],
+    "release_tag": "v1.12.0-essential4.3.1-fast-build.7.1",
+    "release_verified": true
+  },
+  {
+    "run_id": 51726385118,
+    "run_number": 6,
+    "attempt": 1,
+    "head_sha": "9fbe66a3d428acc382c65c541c46b8c45e4c2f40",
+    "completed_at": "2026-12-25T05:05:04Z",
+    "conclusion": "failure",
+    "jobs": {
+      "build": "success",
+      "validate": "failure",
+      "publish": "skipped"
+    },
+    "failed_steps": [
+      "validate: Validate in a clean Ubuntu 26.04 runtime"
+    ],
+    "release_tag": null,
+    "release_verified": false
+  }
+]

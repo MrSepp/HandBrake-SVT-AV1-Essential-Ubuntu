@@ -2,14 +2,24 @@
 
 Releases sind über ihre Tags eindeutig dem jeweiligen Quellstand und CI-Lauf zugeordnet. Änderungen an der Dokumentation allein erzeugen keine neuen Binärdateien.
 
-## Unveröffentlicht — Qualitäts-Gate
+## CI-Build-Historie (automatisch)
+
+<!-- build-history:start -->
+| GitHub-Lauf | Ergebnis | Build / Validate / Publish | Release |
+| --- | --- | --- | --- |
+| [7.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51755748437/attempts/1) | bestanden | bestanden / bestanden / bestanden | [v1.12.0-essential4.3.1-fast-build.7.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.7.1) (verifiziert) |
+| [6.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51726385118/attempts/1) | fehlgeschlagen | bestanden / fehlgeschlagen / übersprungen | Kein zugeordneter Release |
+<!-- build-history:end -->
+
+## Qualitäts-Gate — eingeführt nach Build 7.1
 
 - Build und Publish jetzt ausschließlich auf expliziten manuellen Start; optionaler Prüflauf ohne Veröffentlichung.
 - Unmittelbare ELF-/ABI-Prüfung nach der Kompilierung und lokales Clean-Runtime-Preflight vor künftigen Pushes.
 - Gepinnter CLI-Referenzstand Build 7.1; größenbezogener SSIM-/PSNR-Vergleich (RF 26/30/34) pro Testclip.
 - Decoder-Kreuzvergleich libdav1d/libaom, LP 1/6, MP4, HLG, zwei AAC-Spuren, SRT, längerer Kurztest und ungültiges Eingabemedium.
 - Qualitätsbericht, Frame-Metriken und Diagnose-Artefakte auch bei erfolgreicher Validierung; unveränderte Release-Assets.
-- Noch kein neuer Build gestartet; erweiterte Gates nicht auf einem neuen Ubuntu-26.04-Kandidaten ausgeführt.
+- Tatsächlicher Prüf- und Veröffentlichungsstand: [Build-Historie](BUILD-STATUS.md); keine Vorwegnahme der Testergebnisse.
+- Automatische Dokumentationspflege nach Abschluss jedes Main-Builds; kein neuer Programm-Build durch Dokumentationsänderungen.
 
 ## HandBrake 1.12.0 / Essential 4.3.1-fast
 

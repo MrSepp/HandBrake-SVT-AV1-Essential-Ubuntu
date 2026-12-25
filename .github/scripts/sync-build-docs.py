@@ -1,0 +1,254 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Record completed workflow attempts from GitHub metadata, never execute build artifacts."""
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import unittest
+
+REPO = "MrSepp/HandBrake-PSYEX-Ubuntu"
+WORKFLOW_ID = 467290551
+HISTORY = Path("docs/build-history.json")
+BASE = f"https://github.com/{REPO}"
+TAG_RE = re.compile(r"v[0-9]+\.[0-9]+\.[0-9]+-essential[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9]+)?-build\.[1-9][0-9]*\.[1-9][0-9]*")
+CONCLUSIONS = {"success", "failure", "cancelled", "skipped", "timed_out", "action_required",
+               "neutral", "stale", "startup_failure"}
+LABEL = {"success": "bestanden", "failure": "fehlgeschlagen", "cancelled": "abgebrochen",
+         "skipped": "übersprungen", "timed_out": "Zeitlimit", "action_required": "Eingriff nötig",
+         "neutral": "neutral", "stale": "veraltet", "startup_failure": "Startfehler", None: "nicht ausgeführt"}
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def api(endpoint, paginate=False):
+    command = ["gh", "api"]
+    if paginate:
+        command += ["--paginate", "--slurp"]
+    data = json.loads(subprocess.check_output(command + [f"repos/{REPO}/{endpoint}"], text=True))
+    return data
+
+
+def run_id_link(record):
+    return f"{BASE}/actions/runs/{record['run_id']}/attempts/{record['attempt']}"
+
+
+def tag_link(tag):
+    return f"[{tag}]({BASE}/releases/tag/{tag})"
+
+
+def clean_text(value):
+    # Plain single-line Markdown text from metadata, not trusted as markup.
+    safe = re.sub(r"[\r\n\t]+", " ", str(value))[:240]
+    return re.sub(r"([\\`*_|<>\[\]])", r"\\\1", safe)
+
+
+def valid_run(run):
+    require(run.get("workflow_id") == WORKFLOW_ID, "wrong workflow")
+    require(run.get("head_branch") == "main", "not a main build")
+    require(run.get("head_repository", {}).get("full_name") == REPO, "foreign repository")
+    require(run.get("status") == "completed", "build not yet completed")
+    require(run.get("conclusion") in CONCLUSIONS, "unknown conclusion")
+    require(re.fullmatch(r"[a-f0-9]{40}", run.get("head_sha", "")), "invalid commit SHA")
+
+
+def release_matches(release, run):
+    tag = release.get("tag_name", "")
+    if not TAG_RE.fullmatch(tag) or release.get("draft") or release.get("prerelease"):
+        return False
+    if release.get("target_commitish") != run["head_sha"]:
+        return False
+    body = release.get("body") or ""
+    run_url = f"{BASE}/actions/runs/{run['id']}"
+    if re.search(rf"{re.escape(run_url)}/attempts/{run['run_attempt']}(?![0-9])", body):
+        pass
+    elif re.search(rf"{re.escape(run_url)}(?![0-9/])", body):
+        # Older notes link only the run. Assign them to the attempt whose
+        # execution interval contains publication, not every re-run.
+        published = release.get("published_at")
+        if not (published and run.get("run_started_at", "") <= published <= run["updated_at"]):
+            return False
+    else:
+        return False
+    suffix = f"{tag[1:]}-ubuntu26.04-amd64"
+    names = [a["name"] for a in release.get("assets", [])]
+    return sorted(names) == sorted([f"ghb-{suffix}", f"HandBrakeCLI-{suffix}", "sha256.txt"])
+
+
+def make_record(run, jobs, releases):
+    valid_run(run)
+    states = {}
+    failed_steps = []
+    for job in jobs:
+        name = job.get("name")
+        if name not in ("build", "validate", "publish"):
+            continue
+        conclusion = job.get("conclusion")
+        require(conclusion is None or conclusion in CONCLUSIONS, "unknown job result")
+        states[name] = conclusion
+        failed_steps.extend(f"{name}: {step.get('name', '?')}" for step in job.get("steps", [])
+                            if step.get("conclusion") in ("failure", "timed_out"))
+    matched = [r for r in releases if release_matches(r, run)]
+    require(len(matched) <= 1, "more than one release claims this run")
+    published = matched[0]["tag_name"] if matched else None
+    verified = bool(published and run["conclusion"] == "success"
+                    and all(states.get(k) == "success" for k in ("build", "validate", "publish")))
+    return {
+        "run_id": int(run["id"]), "run_number": int(run["run_number"]),
+        "attempt": int(run["run_attempt"]), "head_sha": run["head_sha"],
+        "completed_at": run["updated_at"], "conclusion": run["conclusion"],
+        "jobs": states, "failed_steps": failed_steps,
+        "release_tag": published, "release_verified": verified,
+    }
+
+
+def managed(path, marker, content):
+    start, end = f"<!-- {marker}:start -->", f"<!-- {marker}:end -->"
+    source = path.read_text()
+    require(source.count(start) == source.count(end) == 1, f"invalid markers in {path}")
+    before, remainder = source.split(start, 1)
+    _, after = remainder.split(end, 1)
+    path.write_text(f"{before}{start}\n{content.rstrip()}\n{end}{after}")
+
+
+def release_cell(record):
+    tag = record["release_tag"]
+    if not tag:
+        return "Kein zugeordneter Release"
+    return tag_link(tag) + (" (verifiziert)" if record["release_verified"] else " (nicht vollständig verifiziert)")
+
+
+def render(records, latest_release, root=Path(".")):
+    records = sorted(records, key=lambda x: (x["run_number"], x["attempt"]), reverse=True)
+    require(records, "empty history")
+    tag = latest_release["tag_name"]
+    require(TAG_RE.fullmatch(tag) and not latest_release.get("draft") and not latest_release.get("prerelease"),
+            "unexpected latest release")
+    newest = records[0]
+    latest_record = next((r for r in records if r["release_tag"] == tag), None)
+    integrity = ("vollständig verifizierter Release" if latest_record and latest_record["release_verified"]
+                 else "GitHub Latest; vollständige CI-Verifikation nicht in der Historie bestätigt")
+    newest_run = f"[{newest['run_number']}.{newest['attempt']}]({run_id_link(newest)})"
+    managed(root / "README.md", "build-status",
+            f"**Aktueller GitHub-Release:** {tag_link(tag)} ({integrity}).\n\n"
+            f"**Letzter dokumentierter CI-Lauf:** {newest_run} — {LABEL[newest['conclusion']]}. "
+            "[Prüfstatus und Build-Historie](BUILD-STATUS.md).")
+    lines = ["| GitHub-Lauf | Ergebnis | Build / Validate / Publish | Release |",
+             "| --- | --- | --- | --- |"]
+    for r in records:
+        gates = " / ".join(LABEL[r["jobs"].get(k)] for k in ("build", "validate", "publish"))
+        link = f"[{r['run_number']}.{r['attempt']}]({run_id_link(r)})"
+        lines.append(f"| {link} | {LABEL[r['conclusion']]} | {gates} | {release_cell(r)} |")
+    table = "\n".join(lines)
+    managed(root / "CHANGELOG.md", "build-history", table)
+    status = ["# Build- und Release-Status", "",
+              f"**GitHub Latest:** {tag_link(tag)} — {integrity}.",
+              "", f"**Letzter dokumentierter CI-Lauf:** {newest_run} — {LABEL[newest['conclusion']]}.",
+              f"Commit: [`{newest['head_sha'][:12]}`]({BASE}/commit/{newest['head_sha']}).",
+              f"Letzte Aktualisierung des abgeschlossenen Laufs (UTC): `{clean_text(newest['completed_at'])}`.", "",
+              "## Latest-Release: veröffentlichte Assets", "",
+              "| Datei | Bytes | GitHub-Digest |", "| --- | ---: | --- |"]
+    for a in latest_release.get("assets", []):
+        status.append(f"| {clean_text(a['name'])} | {int(a['size'])} | `{clean_text(a.get('digest') or 'nicht angegeben')}` |")
+    status += ["", "## Build-Historie", "", table, "",
+               "## Fehlgeschlagene Prüfschritte", ""]
+    failures = [(r, st) for r in records for st in r["failed_steps"]]
+    if failures:
+        for r, st in failures:
+            status.append(f"- [{r['run_number']}.{r['attempt']}]({run_id_link(r)}): {clean_text(st)}")
+    else:
+        status.append("Keine fehlgeschlagenen Schritte in der erfassten Historie.")
+    status += ["", "Qualitätsberichte und Diagnosen sind im jeweiligen Actions-Lauf verfügbar, sofern deren Aufbewahrungsfrist noch nicht abgelaufen ist.",
+               "Die Historie gibt GitHub-Ergebnisse wieder; ein erfolgreicher Prüflauf ohne Publish ist kein Release.", ""]
+    (root / "BUILD-STATUS.md").write_text("\n".join(status))
+    dest = root / HISTORY
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(json.dumps(records, ensure_ascii=False, indent=2) + "\n")
+
+
+def save(record, latest, root=Path(".")):
+    history = root / HISTORY
+    records = json.loads(history.read_text()) if history.exists() else []
+    # Repeated completion notification or manual recovery is idempotent.
+    records = [r for r in records if (r["run_id"], r["attempt"]) != (record["run_id"], record["attempt"])]
+    render(records + [record], latest, root)
+
+
+def synchronize():
+    require(os.environ.get("GITHUB_REPOSITORY") == REPO, "unexpected repository")
+    rid = os.environ.get("SOURCE_RUN_ID", "")
+    attempt = os.environ.get("SOURCE_ATTEMPT", "")
+    require(re.fullmatch(r"[1-9][0-9]*", rid), "invalid run id")
+    if attempt:
+        require(re.fullmatch(r"[1-9][0-9]*", attempt), "invalid attempt")
+        run = api(f"actions/runs/{rid}/attempts/{attempt}")
+    else:
+        run = api(f"actions/runs/{rid}")
+        attempt = str(run["run_attempt"])
+    valid_run(run)
+    jobs = [job for page in api(f"actions/runs/{rid}/attempts/{attempt}/jobs?per_page=100", True)
+            for job in page["jobs"]]
+    releases = [r for page in api("releases?per_page=100", True) for r in page]
+    latest = api("releases/latest")
+    save(make_record(run, jobs, releases), latest)
+
+
+class ResultTests(unittest.TestCase):
+    def setUp(self):
+        self.run = {"workflow_id": WORKFLOW_ID, "head_branch": "main", "head_repository": {"full_name": REPO},
+                    "status": "completed", "conclusion": "success", "id": 123,
+                    "run_number": 8, "run_attempt": 1, "head_sha": "a" * 40,
+                    "updated_at": "2026-12-25T18:00:00Z"}
+        tag = "v1.12.0-essential4.3.1-fast-build.7.2"
+        self.release = {"tag_name": tag, "target_commitish": self.run["head_sha"], "draft": False,
+                        "prerelease": False, "body": f"[CI]({BASE}/actions/runs/123/attempts/1)",
+                        "assets": [{"name": n, "size": 1} for n in
+                                   (f"ghb-{tag[1:]}-ubuntu26.04-amd64",
+                                    f"HandBrakeCLI-{tag[1:]}-ubuntu26.04-amd64", "sha256.txt")]}
+        self.jobs = [{"name": k, "conclusion": "success", "steps": []} for k in ("build", "validate", "publish")]
+
+    def test_release(self):
+        self.assertTrue(make_record(self.run, self.jobs, [self.release])["release_verified"])
+
+    def test_failure_after_publish(self):
+        self.run["conclusion"] = "failure"
+        self.jobs[-1]["conclusion"] = "failure"
+        record = make_record(self.run, self.jobs, [self.release])
+        self.assertFalse(record["release_verified"])
+        self.assertIsNotNone(record["release_tag"])
+
+    def test_validation_only(self):
+        self.jobs[-1]["conclusion"] = "skipped"
+        self.assertIsNone(make_record(self.run, self.jobs, [])["release_tag"])
+
+    def test_foreign_run_rejected(self):
+        self.run["head_repository"]["full_name"] = "other/repo"
+        with self.assertRaises(ValueError):
+            make_record(self.run, self.jobs, [])
+
+    def test_idempotent(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "README.md").write_text("<!-- build-status:start -->\n<!-- build-status:end -->\n")
+            (root / "CHANGELOG.md").write_text("<!-- build-history:start -->\n<!-- build-history:end -->\n")
+            record = make_record(self.run, self.jobs, [self.release])
+            save(record, self.release, root)
+            initial = {p.name: p.read_bytes() for p in (root / "README.md", root / "CHANGELOG.md", root / "BUILD-STATUS.md", root / HISTORY)}
+            save(record, self.release, root)
+            self.assertEqual(initial, {p.name: p.read_bytes() for p in (root / "README.md", root / "CHANGELOG.md", root / "BUILD-STATUS.md", root / HISTORY)})
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--self-test", action="store_true")
+    args = parser.parse_args()
+    if args.self_test:
+        suite = unittest.defaultTestLoader.loadTestsFromTestCase(ResultTests)
+        raise SystemExit(not unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful())
+    synchronize()

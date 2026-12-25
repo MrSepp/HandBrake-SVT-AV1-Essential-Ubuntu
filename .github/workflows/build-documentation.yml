@@ -1,0 +1,53 @@
+name: Update build documentation
+on:
+  workflow_run:
+    workflows: ["HandBrake Essential Ubuntu"]
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Completed HandBrake build run ID (recover or refresh documentation)
+        required: true
+        type: string
+      attempt:
+        description: Optional specific run attempt; empty uses latest
+        required: false
+        type: string
+        default: ''
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: handbrake-build-documentation
+  cancel-in-progress: false
+jobs:
+  sync:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Always check out trusted main, never the triggering run's source or artifacts.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: main
+      - name: Verify the documentation generator
+        run: python3 .github/scripts/sync-build-docs.py --self-test
+      - name: Record actual completed run and latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
+          SOURCE_ATTEMPT: ${{ github.event.workflow_run.run_attempt || inputs.attempt }}
+        run: python3 .github/scripts/sync-build-docs.py
+      - name: Commit only documentation, never trigger another binary build
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add README.md CHANGELOG.md BUILD-STATUS.md docs/build-history.json
+          if git diff --cached --quiet; then
+            echo "Documentation already current."
+            exit 0
+          fi
+          git commit -m "docs: record completed HandBrake build [skip ci]"
+          git pull --rebase origin main
+          git push origin HEAD:main
