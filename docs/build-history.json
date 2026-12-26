@@ -1,5 +1,21 @@
 [
   {
+    "run_id": 51974424219,
+    "run_number": 11,
+    "attempt": 1,
+    "head_sha": "e8cbeb5c5f88e1b1d3e9078c80219ffcb3384e2f",
+    "completed_at": "2026-12-26T16:50:52Z",
+    "conclusion": "success",
+    "jobs": {
+      "build": "success",
+      "validate": "success",
+      "publish": "success"
+    },
+    "failed_steps": [],
+    "release_tag": "v1.12.0-essential4.3.1-fast-build.8.0",
+    "release_verified": true
+  },
+  {
     "run_id": 51841356179,
     "run_number": 9,
     "attempt": 2,

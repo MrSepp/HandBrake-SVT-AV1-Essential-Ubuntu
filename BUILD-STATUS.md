@@ -1,25 +1,26 @@
 # Build- und Release-Status
 
-**Aktueller geprüfter Release (Ausgangsstand):** [v1.12.0-essential4.3.1-fast-build.7.3](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.7.3) — Build und Validate bestanden; manuell veröffentlicht, SHA-256 verifiziert (CI-Publish fehlgeschlagen).
-Release-Quellcommit: [`39453fcab57a`](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/commit/39453fcab57a71825a36a6d7279c5200d858a54c).
+**Aktueller geprüfter Release (Ausgangsstand):** [v1.12.0-essential4.3.1-fast-build.8.0](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.8.0) — Build, Validate und Publish bestanden; Assets verifiziert.
+Release-Quellcommit: [`e8cbeb5c5f88`](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/commit/e8cbeb5c5f88e1b1d3e9078c80219ffcb3384e2f).
 
-**Letzter dokumentierter CI-Lauf:** [9.2](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/actions/runs/51841356179/attempts/2) — fehlgeschlagen.
-CI-Quellcommit: [`39453fcab57a`](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/commit/39453fcab57a71825a36a6d7279c5200d858a54c).
-Letzte Aktualisierung des abgeschlossenen Laufs (UTC): `2026-12-25T20:43:46Z`.
+**Letzter dokumentierter CI-Lauf:** [11.1](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/actions/runs/51974424219/attempts/1) — bestanden.
+CI-Quellcommit: [`e8cbeb5c5f88`](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/commit/e8cbeb5c5f88e1b1d3e9078c80219ffcb3384e2f).
+Letzte Aktualisierung des abgeschlossenen Laufs (UTC): `2026-12-26T16:50:52Z`.
 
 ## Latest-Release: veröffentlichte Assets
 
 | Datei | Bytes | GitHub-Digest |
 | --- | ---: | --- |
-| ghb-1.12.0-essential4.3.1-fast-build.7.3-ubuntu26.04-amd64 | 88757744 | `sha256:872969e3e090a821a89efb9f1e7b0d41bf25beb574ff2dd4ad82521017021109` |
-| HandBrakeCLI-1.12.0-essential4.3.1-fast-build.7.3-ubuntu26.04-amd64 | 61848040 | `sha256:b4f7f0a2819effc129498de6e76ae65dbb4b635a5da1765154fe2458f6480e4c` |
-| sha256.txt | 259 | `sha256:9c481a4fd23a4bd40040b1a1605dcb71703db93fa04b8a3c0d21730a90611c9c` |
-| corresponding-source-handbrake-1.12.0-builds-2.1-4.1-7.1-7.3.tar.gz | 89448938 | `sha256:c66b8f7665a4bdb727017b6ebe221824faac3c4588d8ed347c0178707d680fec` |
+| corresponding-source-1.12.0-essential4.3.1-fast-build.8.0.tar.gz | 78437526 | `sha256:bc7c03ba9f367133dcabd7be6199f3c8f8369829308af5893264482920ff0171` |
+| ghb-1.12.0-essential4.3.1-fast-build.8.0-ubuntu26.04-amd64 | 88757744 | `sha256:83d6c6f98d7fb354129e1334e541991d2a308877220911a9ebf773a55e606f0e` |
+| HandBrakeCLI-1.12.0-essential4.3.1-fast-build.8.0-ubuntu26.04-amd64 | 61848040 | `sha256:18fb036b5f505dc5118759358087ea70e979f8d04b66a86a039576dd0bc92001` |
+| sha256.txt | 259 | `sha256:bea041555b4c0f7413dd8ca738fd2ef08962735766e1f5d7437e7cb21701ba79` |
 
 ## Build-Historie
 
 | GitHub-Lauf | Ergebnis | Build / Validate / Publish | Release |
 | --- | --- | --- | --- |
+| [11.1](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/actions/runs/51974424219/attempts/1) | bestanden | bestanden / bestanden / bestanden | [v1.12.0-essential4.3.1-fast-build.8.0](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.8.0) (verifiziert) |
 | [9.2](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/actions/runs/51841356179/attempts/2) | fehlgeschlagen | bestanden / bestanden / fehlgeschlagen | Kein zugeordneter Release |
 | [9.1](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/actions/runs/51841356179/attempts/1) | fehlgeschlagen | bestanden / bestanden / fehlgeschlagen | [v1.12.0-essential4.3.1-fast-build.7.3](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.7.3) (manuell veröffentlicht; SHA-256 verifiziert) |
 | [8.1](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/actions/runs/51838400590/attempts/1) | fehlgeschlagen | bestanden / fehlgeschlagen / übersprungen | Kein zugeordneter Release |
