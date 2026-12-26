@@ -20,7 +20,7 @@ Inoffizielle native HandBrake-Builds mit SVT-AV1-Essential für Ubuntu/Xubuntu 2
 
 Die verfügbaren Essential-Builds sind unter [Releases](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/releases) zu finden. Historische Rückfalloption: [PSYEX 3.0.2-B / Build 4.1](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/releases/tag/v1.12.0-psyex3.0.2-B-build.4.1). Der aktuelle CI-Status ist unter [Actions](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/actions) einsehbar.
 
-Jeder erfolgreiche Essential-Release enthält folgende Assets:
+Jeder erfolgreiche Essential-Release enthält folgende Programm-Assets:
 
 - `ghb-…-ubuntu26.04-amd64` — GTK-Oberfläche
 - `HandBrakeCLI-…-ubuntu26.04-amd64` — Kommandozeile
@@ -34,7 +34,7 @@ chmod +x ghb-*-essential*-ubuntu26.04-amd64 &&
 ./ghb-*-essential*-ubuntu26.04-amd64
 ```
 
-Für die CLI entsprechend den Dateinamen `HandBrakeCLI-…` verwenden. Die von GitHub automatisch angebotenen Source-Code-Archive sind keine Programmdateien. Die nativen Programme benötigen Systembibliotheken; siehe [Laufzeitabhängigkeiten](BUILD.md#laufzeitabhängigkeiten).
+Für die CLI entsprechend den Dateinamen `HandBrakeCLI-…` verwenden. Das zusätzliche [Quellcodepaket](SOURCE.md) dient der GPL-Quellcodebereitstellung, nicht der Installation. Die von GitHub automatisch angebotenen Source-Code-Archive sind ebenfalls keine Programmdateien. Die nativen Programme benötigen Systembibliotheken; siehe [Laufzeitabhängigkeiten](BUILD.md#laufzeitabhängigkeiten).
 
 ## 1080p-SDR: bewährter Startpunkt
 
@@ -67,4 +67,4 @@ Tags: `v<HandBrake>-essential<Encoder>-build.<Build>.<Revision>`. Standardmäßi
 - [SVT-AV1-Essential](https://github.com/nekotrix/SVT-AV1-Essential/tree/v4.3.1-fgs_hotfix-Essential) und [HandBrake-Integration von nekotrix](https://github.com/nekotrix/HandBrake-SVT-AV1-Essential)
 - Historische Vorarbeiten: [kentooo/HandBrake-SVT-AV1-PSYEX](https://github.com/kentooo/HandBrake-SVT-AV1-PSYEX) und [njooobe/HandBrake-SVT-AV1-PSY](https://github.com/njooobe/HandBrake-SVT-AV1-PSY)
 
-Die Buildskripte und Änderungen stehen unter GPL-2.0-only ([COPYING](COPYING)). Für eingebundene Komponenten gelten deren eigene Lizenzen. Bei Weitergabe der Binärdateien die Lizenz- und Quellcodepflichten beachten; die jeweiligen Release-Tags dokumentieren den benötigten Quellstand inklusive Patches und Buildskripten.
+Die Buildskripte und Änderungen stehen unter GPL-2.0-only ([COPYING](COPYING)). Für eingebundene Komponenten gelten deren eigene Lizenzen. Die vollständigen Quellmaterialien der bisherigen vier Releases sind in [SOURCE.md](SOURCE.md) dokumentiert. Die jeweiligen Release-Tags dokumentieren die Patches und Buildskripte. Hinweise: [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md).

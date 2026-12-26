@@ -88,7 +88,7 @@ Der aktuell geprüfte Release in [BUILD-STATUS.md](BUILD-STATUS.md) ist der prak
 - MP4-Encodes mit LP 1 und 6, Decoder- und Metrikprüfung. Dokumentation der tatsächlichen Laufzeit, CPU-Zeit und maximalen RSS pro Encode. Shared-CI-Messungen sind nicht als harte Performance-Schwelle oder Energiemessung geeignet.
 - `quality-report.json`, Einzelbildmetriken, Encoder-Logs und Toolchain-/ABI-Diagnosen bleiben bei Erfolg wie Fehlschlag für 14 Tage als private Artefakte verfügbar. Die Frameprotokolle werden dateisystemübergreifend in das Diagnose-Bindmount kopiert (Regressionstest auf zwei getrennten Dateisystemen); ein Kopierfehler blockiert weiterhin die Veröffentlichung.
 
-Weitere Ausbaustufen: kuratierte frei lizenzierte Realfilm-Clips, subjektive A/B-Analyse, VMAF (getrennt nach SDR/HDR), SSIMULACRA2/XPSNR und BD-Rate über ausreichend viele Bitratenpunkte; separat instrumentierte Sanitizer-/Fuzz- und Langzeittests, HDR10+/Dolby-Vision-Prüfung mit geeigneten Samples sowie wiederholbare CPU-/RAM-/Temperatur-/Energie-Benchmarks auf dem i5-12600H. Diese sind noch keine automatischen Release-Gates. Encoderparameter, Presets und Optimierungsflags wurden nicht geändert.
+Weitere Ausbaustufen: kuratierte frei lizenzierte Realfilm-Clips, subjektive A/B-Analyse, VMAF (getrennt nach SDR/HDR), SSIMULACRA2/XPSNR und BD-Rate über ausreichend viele Bitratenpunkte; separat instrumentierte Sanitizer-/Fuzz- und Langzeittests, HDR10+/Dolby-Vision-Prüfung mit geeigneten Samples sowie wiederholbare CPU-/RAM-/Temperatur-/Energie-Benchmarks auf Hybrid-CPUs. Diese sind noch keine automatischen Release-Gates. Encoderparameter, Presets und Optimierungsflags wurden nicht geändert.
 
 
 ## Praxischeck: RF 32 / LP 6
@@ -99,6 +99,10 @@ Ein separater 15-minütiger CPU-Check zeigte mit `lp=6` rund 92 % CPU-Zeit für 
 
 Die Zahlen beschreiben einen einzelnen SDR-Praxisvergleich, keine allgemeine Rate-Distortion-Kurve. Weder bei identischem Videopayload noch mit visueller A/B-Prüfung oder VMAF wurde eine generelle Überlegenheit gegenüber PSYEX nachgewiesen. Die [CI-Qualitätsgates](#qualitäts-gate-und-lokale-freigabe-vor-einem-künftigen-push) bleiben vom Praxischeck unabhängig. Kein Wechsel der im Encoder festgelegten Defaults.
 
+## Quellcodebereitstellung
+
+Für alle vier veröffentlichten Builds ist der geprüfte Quellcode inklusive Build-Rezepten in [SOURCE.md](SOURCE.md) verlinkt. Bei künftigen Releases vor Veröffentlichung den passenden Quellstand und die Abhängigkeiten prüfen und separat bereitstellen. Keine neuen Programm-Assets oder Benchmarks allein für die Dokumentationspflege.
+
 ## Automatische Dokumentationspflege
 
 Der separate [Dokumentationsworkflow](.github/workflows/build-documentation.yml) startet nach jedem abgeschlossenen HandBrake-Build von `main`, unabhängig vom Erfolg. Er liest ausschließlich GitHub-Lauf-, Job- und Release-Metadaten, führt keine Kandidaten oder heruntergeladenen Artefakte aus und aktualisiert:
@@ -108,4 +112,4 @@ Der separate [Dokumentationsworkflow](.github/workflows/build-documentation.yml)
 - [BUILD-STATUS.md](BUILD-STATUS.md): Prüfstatus pro Job, Fehlerstufen, Release-Assets, Digests und Links.
 - `docs/build-history.json`: maschinenlesbare Build-Historie.
 
-Ein Release wird nur als vollständig CI-verifiziert ausgewiesen, wenn Build, Validate und Publish mit Erfolg abgeschlossen und die veröffentlichten Assets eindeutig dem Lauf und Quellstand zugeordnet wurden. Ein fehlgeschlagener oder reiner Prüflauf wird nicht als erfolgreicher Release ausgegeben. Die bestehende Release-Asset-Prüfung bleibt unverändert. Der Dokumentationsworkflow pusht nur die genannten Dokumentationsdateien; dadurch startet kein neuer HandBrake-Build. Bei einem Fehler in der Dokumentationspflege den Workflow manuell mit der abgeschlossenen Run-ID und optional der Attempt-Nummer starten.
+Ein Release wird nur als vollständig CI-verifiziert ausgewiesen, wenn Build, Validate und Publish mit Erfolg abgeschlossen und die veröffentlichten Assets eindeutig dem Lauf und Quellstand zugeordnet wurden. Ein fehlgeschlagener oder reiner Prüflauf wird nicht als erfolgreicher Release ausgegeben. Die drei Programm-Assets werden weiterhin exakt geprüft; das separat dokumentierte Quellcodepaket wird über Namen, Größe und SHA-256 identifiziert (siehe [SOURCE.md](SOURCE.md)). Der Dokumentationsworkflow pusht nur die genannten Dokumentationsdateien; dadurch startet kein neuer HandBrake-Build. Bei einem Fehler in der Dokumentationspflege den Workflow manuell mit der abgeschlossenen Run-ID und optional der Attempt-Nummer starten.

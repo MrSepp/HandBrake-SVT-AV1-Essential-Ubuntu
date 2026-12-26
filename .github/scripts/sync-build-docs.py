@@ -16,8 +16,16 @@ LEGACY_REPO = "MrSepp/HandBrake-PSYEX-Ubuntu"
 WORKFLOW_ID = 467290551
 HISTORY = Path("docs/build-history.json")
 RECOVERIES = Path("docs/release-recoveries.json")
+MIGRATIONS = Path("docs/history-migrations.json")
 BASE = f"https://github.com/{REPO}"
 TAG_RE = re.compile(r"v[0-9]+\.[0-9]+\.[0-9]+-essential[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9]+)?-build\.[1-9][0-9]*\.[1-9][0-9]*")
+# Additional source-only asset, verified independently of the executable files.
+SOURCE_ASSET = {
+    "tag": "v1.12.0-essential4.3.1-fast-build.7.3",
+    "name": "corresponding-source-handbrake-1.12.0-builds-2.1-4.1-7.1-7.3.tar.gz",
+    "size": 89448938,
+    "digest": "sha256:c66b8f7665a4bdb727017b6ebe221824faac3c4588d8ed347c0178707d680fec",
+}
 CONCLUSIONS = {"success", "failure", "cancelled", "skipped", "timed_out", "action_required",
                "neutral", "stale", "startup_failure"}
 LABEL = {"success": "bestanden", "failure": "fehlgeschlagen", "cancelled": "abgebrochen",
@@ -69,12 +77,32 @@ def valid_run(run):
     require(re.fullmatch(r"[a-f0-9]{40}", run.get("head_sha", "")), "invalid commit SHA")
 
 
-def release_matches(release, run):
+def program_assets(release):
+    """Return the three exact binary-release assets; reject unverified extras."""
+    tag = release.get("tag_name", "")
+    expected = {f"ghb-{tag[1:]}-ubuntu26.04-amd64", f"HandBrakeCLI-{tag[1:]}-ubuntu26.04-amd64", "sha256.txt"}
+    assets = release.get("assets", [])
+    programs = [a for a in assets if a.get("name") in expected]
+    extras = [a for a in assets if a.get("name") not in expected]
+    if len(programs) != 3 or {a["name"] for a in programs} != expected:
+        return None
+    if extras and not (len(extras) == 1 and tag == SOURCE_ASSET["tag"]
+                       and all(extras[0].get(k) == SOURCE_ASSET[k] for k in ("name", "size", "digest"))):
+        return None
+    return programs
+
+
+def release_matches(release, run, migrations=None):
     tag = release.get("tag_name", "")
     if not TAG_RE.fullmatch(tag) or release.get("draft") or release.get("prerelease"):
         return False
-    if release.get("resolved_tag_sha") != run["head_sha"]:
-        return False
+    target = release.get("resolved_tag_sha")
+    if target != run["head_sha"]:
+        migration = (migrations or {}).get("tags", {}).get(tag, {})
+        if (migration.get("original_ci_sha") != run["head_sha"] or
+                migration.get("new_tag_sha") != target or
+                not re.fullmatch(r"[a-f0-9]{40}", target or "")):
+            return False
     body = release.get("body") or ""
     run_url = run_url_pattern(run["id"])
     if re.search(rf"{run_url}/attempts/{run['run_attempt']}(?![0-9A-Za-z_/])", body):
@@ -87,9 +115,7 @@ def release_matches(release, run):
             return False
     else:
         return False
-    suffix = f"{tag[1:]}-ubuntu26.04-amd64"
-    names = [a["name"] for a in release.get("assets", [])]
-    return sorted(names) == sorted([f"ghb-{suffix}", f"HandBrakeCLI-{suffix}", "sha256.txt"])
+    return program_assets(release) is not None
 
 
 def verified_manual_recovery(run, states, release, recoveries):
@@ -106,7 +132,10 @@ def verified_manual_recovery(run, states, release, recoveries):
                 and re.fullmatch(r"sha256:[a-f0-9]{64}", recovery.get("artifact_digest", ""))):
             continue
         expected = recovery.get("assets", {})
-        actual = {a["name"]: a.get("digest") for a in release.get("assets", [])}
+        programs = program_assets(release)
+        if programs is None:
+            continue
+        actual = {a["name"]: a.get("digest") for a in programs}
         if (len(expected) == len(actual) == 3 and expected == actual
                 and all(isinstance(digest, str) and re.fullmatch(r"sha256:[a-f0-9]{64}", digest)
                         for digest in actual.values())):
@@ -114,7 +143,7 @@ def verified_manual_recovery(run, states, release, recoveries):
     return False
 
 
-def make_record(run, jobs, releases, recoveries=()):
+def make_record(run, jobs, releases, recoveries=(), migrations=None):
     valid_run(run)
     states = {}
     failed_steps = []
@@ -127,7 +156,7 @@ def make_record(run, jobs, releases, recoveries=()):
         states[name] = conclusion
         failed_steps.extend(f"{name}: {step.get('name', '?')}" for step in job.get("steps", [])
                             if step.get("conclusion") in ("failure", "timed_out"))
-    matched = [r for r in releases if release_matches(r, run)]
+    matched = [r for r in releases if release_matches(r, run, migrations)]
     require(len(matched) <= 1, "more than one release claims this run")
     published = matched[0]["tag_name"] if matched else None
     verified = bool(published and run["conclusion"] == "success"
@@ -139,6 +168,8 @@ def make_record(run, jobs, releases, recoveries=()):
         "jobs": states, "failed_steps": failed_steps,
         "release_tag": published, "release_verified": verified,
     }
+    if matched and matched[0]["resolved_tag_sha"] != run["head_sha"]:
+        record["release_tag_sha"] = matched[0]["resolved_tag_sha"]
     if verified_manual_recovery(run, states, matched[0] if matched else None, recoveries):
         record["manual_recovery_verified"] = True
     return record
@@ -190,11 +221,17 @@ def render(records, latest_release, root=Path(".")):
     table = "\n".join(lines)
     managed(root / "CHANGELOG.md", "build-history", latest_line + "\n\n" + table)
     status = ["# Build- und Release-Status", "", latest_line]
+    migration_file = root / MIGRATIONS
+    migrations = json.loads(migration_file.read_text()) if migration_file.exists() else {}
     if latest_record:
-        source = latest_record["head_sha"]
+        original = latest_record["head_sha"]
+        migration = migrations.get("tags", {}).get(tag, {})
+        source = latest_record.get("release_tag_sha") or (migration.get("new_tag_sha") if migration.get("original_ci_sha") == original else None) or original
         status += [f"Release-Quellcommit: [`{source[:12]}`]({BASE}/commit/{source})."]
+        if source != original:
+            status += [f"Ursprünglicher CI-Quellcommit: `{original}`; Zuordnung nach Metadatenbereinigung in [history-migrations.json](docs/history-migrations.json)."]
     status += ["", ci_line,
-              f"CI-Quellcommit: [`{newest['head_sha'][:12]}`]({BASE}/commit/{newest['head_sha']}).",
+              (f"CI-Quellcommit (historisch): `{newest['head_sha']}`." if newest["head_sha"] in migrations.get("commits", {}) else f"CI-Quellcommit: [`{newest['head_sha'][:12]}`]({BASE}/commit/{newest['head_sha']})."),
               f"Letzte Aktualisierung des abgeschlossenen Laufs (UTC): `{clean_text(newest['completed_at'])}`.", "",
               "## Latest-Release: veröffentlichte Assets", "",
               "| Datei | Bytes | GitHub-Digest |", "| --- | ---: | --- |"]
@@ -251,7 +288,8 @@ def synchronize():
                 release["resolved_tag_sha"] = target.get("sha")
     latest = api("releases/latest")
     recoveries = json.loads(RECOVERIES.read_text()) if RECOVERIES.exists() else []
-    save(make_record(run, jobs, releases, recoveries), latest)
+    migrations = json.loads(MIGRATIONS.read_text()) if MIGRATIONS.exists() else {}
+    save(make_record(run, jobs, releases, recoveries, migrations), latest)
 
 
 class ResultTests(unittest.TestCase):
@@ -291,6 +329,17 @@ class ResultTests(unittest.TestCase):
         self.release["resolved_tag_sha"] = "b" * 40
         self.assertIsNone(make_record(self.run, self.jobs, [self.release])["release_tag"])
 
+    def test_explicit_tag_migration(self):
+        original = self.run["head_sha"]
+        self.release["resolved_tag_sha"] = "b" * 40
+        migrations = {"tags": {self.release["tag_name"]: {"original_ci_sha": original, "new_tag_sha": "b" * 40}}}
+        record = make_record(self.run, self.jobs, [self.release], migrations=migrations)
+        self.assertTrue(record["release_verified"])
+        self.assertEqual(record["head_sha"], original)
+        self.assertEqual(record["release_tag_sha"], "b" * 40)
+        self.release["resolved_tag_sha"] = "c" * 40
+        self.assertIsNone(make_record(self.run, self.jobs, [self.release], migrations=migrations)["release_tag"])
+
     def test_failure_after_publish(self):
         self.run["conclusion"] = "failure"
         self.jobs[-1]["conclusion"] = "failure"
@@ -313,6 +362,25 @@ class ResultTests(unittest.TestCase):
         self.release["assets"][0]["digest"] = "sha256:" + "c" * 64
         self.assertFalse(make_record(self.run, self.jobs, [self.release], [recovery])
                          .get("manual_recovery_verified", False))
+
+    def test_known_source_asset_does_not_change_binary_recovery(self):
+        tag = SOURCE_ASSET["tag"]
+        self.release["tag_name"] = tag
+        self.release["assets"] = [{"name": name, "size": 1, "digest": "sha256:" + "b" * 64}
+                                  for name in (f"ghb-{tag[1:]}-ubuntu26.04-amd64", f"HandBrakeCLI-{tag[1:]}-ubuntu26.04-amd64", "sha256.txt")]
+        self.run["conclusion"] = "failure"
+        self.jobs[-1]["conclusion"] = "failure"
+        recovery = {"run_id": 123, "attempt": 1, "head_sha": self.run["head_sha"], "release_tag": tag,
+                    "artifact_id": 1, "artifact_digest": "sha256:" + "a" * 64,
+                    "assets": {a["name"]: a["digest"] for a in self.release["assets"]}}
+        self.release["assets"].append(dict(SOURCE_ASSET))
+        self.assertTrue(make_record(self.run, self.jobs, [self.release], [recovery])["manual_recovery_verified"])
+        self.release["assets"][-1]["digest"] = "sha256:" + "c" * 64
+        self.assertIsNone(make_record(self.run, self.jobs, [self.release], [recovery])["release_tag"])
+
+    def test_unexpected_extra_rejected(self):
+        self.release["assets"].append({"name": "unexpected.tar.gz", "size": 1})
+        self.assertIsNone(make_record(self.run, self.jobs, [self.release])["release_tag"])
 
     def test_validation_only(self):
         self.jobs[-1]["conclusion"] = "skipped"

@@ -14,6 +14,7 @@ Letzte Aktualisierung des abgeschlossenen Laufs (UTC): `2026-12-25T20:43:46Z`.
 | ghb-1.12.0-essential4.3.1-fast-build.7.3-ubuntu26.04-amd64 | 88757744 | `sha256:872969e3e090a821a89efb9f1e7b0d41bf25beb574ff2dd4ad82521017021109` |
 | HandBrakeCLI-1.12.0-essential4.3.1-fast-build.7.3-ubuntu26.04-amd64 | 61848040 | `sha256:b4f7f0a2819effc129498de6e76ae65dbb4b635a5da1765154fe2458f6480e4c` |
 | sha256.txt | 259 | `sha256:9c481a4fd23a4bd40040b1a1605dcb71703db93fa04b8a3c0d21730a90611c9c` |
+| corresponding-source-handbrake-1.12.0-builds-2.1-4.1-7.1-7.3.tar.gz | 89448938 | `sha256:c66b8f7665a4bdb727017b6ebe221824faac3c4588d8ed347c0178707d680fec` |
 
 ## Build-Historie
 

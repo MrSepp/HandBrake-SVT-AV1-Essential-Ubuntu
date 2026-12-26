@@ -16,6 +16,11 @@ Releases sind über ihre Tags eindeutig dem jeweiligen Quellstand und CI-Lauf zu
 | [6.1](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/actions/runs/51726385118/attempts/1) | fehlgeschlagen | bestanden / fehlgeschlagen / übersprungen | Kein zugeordneter Release |
 <!-- build-history:end -->
 
+## Quellcode und Repository-Pflege — 2026-12-26
+
+- Geprüftes Quellcodepaket für 2.1, 4.1, 7.1 und 7.3 bereitgestellt und in allen vier Releases verlinkt ([SOURCE.md](SOURCE.md)). Unveränderte Programmdateien und Prüfsummen.
+- `SECURITY.md` und `CONTRIBUTING.md` ergänzt, technische Dokumentation bereinigt; Dokumentationsgenerator erkennt das zusätzliche Quellcode-Asset anhand seines verifizierten Digests. Kein neuer Build.
+
 ## Repository umbenannt — 2026-12-26
 
 - Neuer Name: `HandBrake-SVT-AV1-Essential-Ubuntu`. Repository-ID, Release-Tags und Artefakte bleiben unverändert.
