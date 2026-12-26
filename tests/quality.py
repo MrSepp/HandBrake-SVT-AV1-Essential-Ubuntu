@@ -28,6 +28,8 @@ CLIPS = {
     "dark": ("nullsrc=size=640x360:rate=24:duration=5",
              "format=yuv420p10le,geq=lum='64+128*X/W+48*sin((X+N*3)/25)*sin(Y/19)':cb='512+28*sin(Y/17)':cr='512+28*cos(X/21)'"),
 }
+PRACTICE_RF = (30, 32, 33, 34)
+PRACTICE_SIZE = (1920, 1080)
 FRAMES = 120
 FMT = "yuv420p10le"
 FF = ["ffmpeg", "-nostdin", "-hide_banner", "-v", "error", "-xerror", "-threads", "2"]
@@ -53,7 +55,8 @@ def probe(path, *args):
 
 
 def fixture(name, path):
-    source, vf = CLIPS[name]
+    source, vf = (("testsrc2=size=1920x1080:rate=24:duration=5", "noise=alls=10:allf=t+u:all_seed=47")
+                  if name == "practice" else CLIPS[name])
     args = FF + ["-filter_threads", "1", "-f", "lavfi", "-i", source]
     if vf:
         args += ["-vf", vf]
@@ -89,10 +92,10 @@ def retain_metric_log(source, destination):
             f"incomplete frame statistics copy: {destination}")
 
 
-def metrics(source, encoded, work, name, diagnostics):
+def metrics(source, encoded, work, name, diagnostics, *, size=(640, 360), xpsnr=False):
     stream = probe(encoded, "-select_streams", "v:0", "-show_streams")["streams"][0]
     require((stream["codec_name"], stream["pix_fmt"], stream["width"], stream["height"])
-            == ("av1", FMT, 640, 360), f"unexpected stream: {stream}")
+            == ("av1", FMT, *size), f"unexpected stream: {stream}")
     require(hashes(encoded, "libdav1d") == hashes(encoded, "libaom-av1"),
             f"{name}: independent AV1 decoders disagree")
     packets = probe(encoded, "-select_streams", "v:0", "-show_packets",
@@ -100,7 +103,10 @@ def metrics(source, encoded, work, name, diagnostics):
     size = sum(int(p["size"]) for p in packets)
     require(size > 0, "missing video packets")
     result = {"bytes": size}
-    for metric, token in (("ssim", "All"), ("psnr", "psnr_avg")):
+    metric_specs = [("ssim", "All"), ("psnr", "psnr_avg")]
+    if xpsnr:
+        metric_specs.append(("xpsnr", "XPSNR y"))
+    for metric, token in metric_specs:
         stats = work / f"{name}.{metric}"
         # Frame count checked separately; align by index, not muxer rounding.
         graph = ("[0:v]settb=1/24,setpts=N[a];[1:v]settb=1/24,setpts=N[b];"
@@ -109,11 +115,11 @@ def metrics(source, encoded, work, name, diagnostics):
                       "-filter_complex_threads", "1", "-filter_complex", graph,
                       "-an", "-f", "null", "-"], cwd=work)
         retain_metric_log(stats, diagnostics / f"{name}.{metric}.log")
-        vals = [float(x) for x in re.findall(rf"\b{token}:([\d.]+|inf)", stats.read_text())]
+        vals = [float(x) for x in re.findall(rf"\b{re.escape(token)}:\s*([\d.]+|inf)", stats.read_text())]
         require(len(vals) == FRAMES, f"{name}: {metric} only {len(vals)} frames")
         # Identical samples have infinite PSNR; cap at the generous finite 100 dB
         # for stable interpolation/comparison. Retain raw per-frame stats.
-        vals = [min(v, 100.0) if metric == "psnr" else v for v in vals]
+        vals = [min(v, 100.0) if metric in ("psnr", "xpsnr") else v for v in vals]
         require(all(math.isfinite(x) for x in vals), f"nonfinite {metric}")
         result[f"{metric}_mean"] = statistics.mean(vals)
         result[f"{metric}_p05"] = percentile(vals, 0.05)
@@ -134,8 +140,8 @@ def at_size(points, size, key):
                        f"{[p['bytes'] for p in points]}")
 
 
-def compare(reference, candidate):
-    target = next(p for p in reference if p["rf"] == 30)
+def compare(reference, candidate, target_rf=30):
+    target = next(p for p in reference if p["rf"] == target_rf)
     diffs = {k: at_size(candidate, target["bytes"], k) - target[k] for k in TOLERANCES}
     failures = [f"{k}: {v:+.6f} (limit -{TOLERANCES[k]})"
                 for k, v in diffs.items() if v < -TOLERANCES[k]]
@@ -164,7 +170,7 @@ def encode(binary, source, output, rf, lp, log, *, mp4=False):
             "peak_rss_kib": int(rss), "elapsed_seconds": time.monotonic() - start}
 
 
-def run(candidate, reference, diagnostics):
+def run(candidate, reference, practice_reference, diagnostics):
     diagnostics.mkdir(parents=True, exist_ok=True)
     report = {"tolerances": TOLERANCES, "clips": {}, "parallelism": [], "failures": []}
     report_file = diagnostics / "quality-report.json"
@@ -196,6 +202,38 @@ def run(candidate, reference, diagnostics):
                 except RuntimeError as err:
                     report["failures"].append(f"{name}: {err}")
                 source.unlink()
+            # Actual user profile: 1080p SDR, Preset 4, VQ, RF 32, LP 6.
+            # Keep Build 7.1 for the original regression matrix and compare the
+            # new 1080p profile against separately pinned current Build 7.3.
+            source = work / "practice.mkv"
+            fixture("practice", source)
+            result = {"reference": [], "candidate": []}
+            report["practice_1080p_rf32_lp6"] = result
+            for rf in PRACTICE_RF:
+                pairs = [("reference", practice_reference), ("candidate", candidate)]
+                if rf % 2 == 0:
+                    pairs.reverse()
+                for role, binary in pairs:
+                    label = f"practice-{role}-rf{rf}-lp6"
+                    output = work / f"{label}.mkv"
+                    log = diagnostics / f"{label}.log"
+                    timing = encode(binary, source, output, rf, 6, log)
+                    require(re.search(r"Level of Parallelism:\s*6\b", log.read_text()), f"{label}: LP 6 not selected")
+                    result[role].append({"rf": rf, **timing, **metrics(source, output, work, label, diagnostics, size=PRACTICE_SIZE, xpsnr=True)})
+                    output.unlink()
+            try:
+                diffs, bad = compare(result["reference"], result["candidate"], 32)
+                reference32 = next(p for p in result["reference"] if p["rf"] == 32)
+                candidate32 = next(p for p in result["candidate"] if p["rf"] == 32)
+                # XPSNR is diagnostic until its variation and tolerances have
+                # been calibrated. Existing SSIM/PSNR gates remain unchanged.
+                diffs["xpsnr_mean"] = at_size(result["candidate"], reference32["bytes"], "xpsnr_mean") - reference32["xpsnr_mean"]
+                result["matched_reference_rf32_delta"] = diffs
+                result["rf32_payload_ratio"] = candidate32["bytes"] / reference32["bytes"]
+                report["failures"].extend(f"practice: {x}" for x in bad)
+            except RuntimeError as err:
+                report["failures"].append(f"practice: {err}")
+            source.unlink()
             source = work / "lp.mkv"
             fixture("motion", source)
             # Exercise MP4 and two explicit parallelism extremes without assuming
@@ -249,6 +287,13 @@ class MathTests(unittest.TestCase):
             retain_metric_log(src, dst)
             self.assertEqual(src.read_bytes(), dst.read_bytes())
 
+    def test_practice_target(self):
+        base = {"ssim_mean": .97, "ssim_p05": .92, "psnr_mean": 40.0}
+        p = [{"rf": 30, "bytes": 120, **base}, {"rf": 32, "bytes": 100, **base}, {"rf": 34, "bytes": 80, **base}]
+        d, bad = compare(p, p, 32)
+        self.assertEqual(d, {k: 0.0 for k in TOLERANCES})
+        self.assertFalse(bad)
+
     def test_interpolation(self):
         points = [{"bytes": 100, "q": 1.0}, {"bytes": 400, "q": 3.0}]
         self.assertAlmostEqual(at_size(points, 200, "q"), 2.0)
@@ -269,13 +314,14 @@ if __name__ == "__main__":
     parser.add_argument("--self-test", action="store_true")
     parser.add_argument("--candidate", type=Path)
     parser.add_argument("--reference", type=Path)
+    parser.add_argument("--practice-reference", type=Path)
     parser.add_argument("--diagnostics", type=Path)
     args = parser.parse_args()
     if args.self_test:
         suite = unittest.defaultTestLoader.loadTestsFromTestCase(MathTests)
         raise SystemExit(not unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful())
-    require(all((args.candidate, args.reference, args.diagnostics)), "missing paths")
+    require(all((args.candidate, args.reference, args.practice_reference, args.diagnostics)), "missing paths")
     os.environ["LC_ALL"] = "C.UTF-8"
     os.environ.pop("SVT_LOG_FILE", None)
     os.environ["SVT_LOG"] = "4"
-    run(args.candidate.resolve(), args.reference.resolve(), args.diagnostics.resolve())
+    run(args.candidate.resolve(), args.reference.resolve(), args.practice_reference.resolve(), args.diagnostics.resolve())

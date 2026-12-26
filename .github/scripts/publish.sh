@@ -7,7 +7,7 @@ source versions.env
 source .github/scripts/release-ref.sh
 repo=${GITHUB_REPOSITORY:?}
 tag=${TAG:?}
-[[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+-essential[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9]+)?-build\.([1-9][0-9]*)\.([1-9][0-9]*)$ ]]
+[[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+-essential[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9]+)?-build\.([1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
 build=${BASH_REMATCH[2]}
 attempt=${BASH_REMATCH[3]}
 [[ $tag == "v$HANDBRAKE_VERSION-essential$ESSENTIAL_VERSION-build.$build.$attempt" ]]
@@ -15,10 +15,13 @@ attempt=${BASH_REMATCH[3]}
 suffix="${tag#v}-ubuntu$UBUNTU_VERSION-amd64"
 gui="ghb-$suffix"
 cli="HandBrakeCLI-$suffix"
+source_asset="corresponding-source-${tag#v}.tar.gz"
 cd release
 # GitHub's artifact ZIP does not preserve executable modes. Verify exact
 # file names and bytes without executing code in the release job.
 diff -u sha256.txt <(sha256sum "$gui" "$cli")
+diff -u source.sha256 <(sha256sum "$source_asset")
+source_digest=$(cut -d' ' -f1 source.sha256)
 for binary in "$gui" "$cli"; do
     readelf -h "$binary" | grep -F 'Advanced Micro Devices X86-64'
 done
@@ -41,7 +44,7 @@ while IFS=$'\t' read -r other draft prerelease target; do
             exit 1
         fi
     fi
-    if [[ $draft == false && $prerelease == false && $other =~ -build\.([1-9][0-9]*)\.([1-9][0-9]*)$ ]]; then
+    if [[ $draft == false && $prerelease == false && $other =~ -build\.([1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
         if (( BASH_REMATCH[1] > build || (BASH_REMATCH[1] == build && BASH_REMATCH[2] > attempt) )); then
             latest=false
         fi
@@ -53,14 +56,15 @@ verify_assets() {
     mkdir "$target_dir"
     [[ $(release_tag_sha "$repo" "$tag") == "$GITHUB_SHA" ]]
     gh release view "$tag" --repo "$repo" --json isDraft,assets |
-        jq -e --argjson draft "$expected_draft" --arg gui "$gui" --arg cli "$cli" '
+        jq -e --argjson draft "$expected_draft" --arg gui "$gui" --arg cli "$cli" --arg src "$source_asset" '
             .isDraft == $draft and
-            ([.assets[].name] | sort) == ([$gui,$cli,"sha256.txt"] | sort)
+            ([.assets[].name] | sort) == ([$gui,$cli,"sha256.txt",$src] | sort)
         ' >/dev/null
-    gh release download "$tag" --repo "$repo" --pattern "$gui" --pattern "$cli" --pattern sha256.txt --dir "$target_dir"
+    gh release download "$tag" --repo "$repo" --pattern "$gui" --pattern "$cli" --pattern sha256.txt --pattern "$source_asset" --dir "$target_dir"
     cmp "$gui" "$target_dir/$gui"
     cmp "$cli" "$target_dir/$cli"
     cmp sha256.txt "$target_dir/sha256.txt"
+    cmp "$source_asset" "$target_dir/$source_asset"
 }
 
 if [[ $existing != false ]]; then
@@ -73,6 +77,7 @@ if [[ $existing != false ]]; then
 - \`$gui\` — GTK-Oberfläche
 - \`$cli\` — Kommandozeile
 - \`sha256.txt\` — SHA-256-Prüfsummen
+- \`$source_asset\` — geprüfter zugehöriger Quellcode, SHA-256: \`$source_digest\`
 
 GUI starten (im Download-Ordner):
 
@@ -82,7 +87,7 @@ chmod +x "$gui" &&
 ./$gui
 \`\`\`
 
-AV1-10-Bit-Ausgabe; 8- und 10-Bit-Eingaben. Getestet in sauberer Ubuntu-26.04-Laufzeitumgebung: GTK-Start, CLI, AVX2 und automatisches SIMD, Locale, Encode/Decode, HDR10, Film Grain, VFR, HLG, AAC-Passthrough, SRT, unabhängige AV1-Decoder und Größen-/Qualitätsvergleich mit Build 7.1. Kein interaktiver GUI-, Hardware- oder stundenlanger Langzeittest.
+AV1-10-Bit-Ausgabe; 8- und 10-Bit-Eingaben. Getestet in sauberer Ubuntu-26.04-Laufzeitumgebung: GTK-Start, CLI, AVX2 und automatisches SIMD, Locale, Encode/Decode, HDR10, Film Grain, VFR, HLG, AAC-Passthrough, SRT, unabhängige AV1-Decoder und Größen-/Qualitätsvergleich mit Build 7.1 und RF32/LP6 in 1080p gegen Build 7.3. Kein interaktiver GUI-, Hardware- oder stundenlanger Langzeittest.
 
 [Changelog]($GITHUB_SERVER_URL/$repo/blob/main/CHANGELOG.md) · [Installation und Kompatibilität]($GITHUB_SERVER_URL/$repo/blob/main/README.md) · [Quellstand]($GITHUB_SERVER_URL/$repo/tree/$GITHUB_SHA) · [Encoder](https://github.com/nekotrix/SVT-AV1-Essential/tree/$ESSENTIAL_TAG) · [CI-Lauf und Versuch]($GITHUB_SERVER_URL/$repo/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT) · [Build-Historie]($GITHUB_SERVER_URL/$repo/blob/main/BUILD-STATUS.md)
 NOTES
@@ -93,13 +98,13 @@ NOTES
     fi
     # Only an unpublished draft may be repaired. Published files are never overwritten.
     echo "Uploading tested assets to draft $tag."
-    gh release upload "$tag" "$gui" "$cli" sha256.txt --repo "$repo" --clobber
+    gh release upload "$tag" "$gui" "$cli" sha256.txt "$source_asset" --repo "$repo" --clobber
     verify_assets true "$tmp/draft"
     echo "Promoting verified draft $tag."
     gh release edit "$tag" --repo "$repo" --draft=false --latest="$latest"
 fi
 
-# Check the actual published tag and all three assets. A retry of an already
+# Check the actual published tag and all four assets. A retry of an already
 # published release verifies the same files without modifying the release.
 [[ $(release_tag_sha "$repo" "$tag") == "$GITHUB_SHA" ]]
 verify_assets false "$tmp/published"

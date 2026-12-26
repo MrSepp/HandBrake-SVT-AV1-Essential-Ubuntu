@@ -18,7 +18,7 @@ HISTORY = Path("docs/build-history.json")
 RECOVERIES = Path("docs/release-recoveries.json")
 MIGRATIONS = Path("docs/history-migrations.json")
 BASE = f"https://github.com/{REPO}"
-TAG_RE = re.compile(r"v[0-9]+\.[0-9]+\.[0-9]+-essential[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9]+)?-build\.[1-9][0-9]*\.[1-9][0-9]*")
+TAG_RE = re.compile(r"v[0-9]+\.[0-9]+\.[0-9]+-essential[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9]+)?-build\.[1-9][0-9]*\.(?:0|[1-9][0-9]*)")
 # Additional source-only asset, verified independently of the executable files.
 SOURCE_ASSET = {
     "tag": "v1.12.0-essential4.3.1-fast-build.7.3",
@@ -86,8 +86,21 @@ def program_assets(release):
     extras = [a for a in assets if a.get("name") not in expected]
     if len(programs) != 3 or {a["name"] for a in programs} != expected:
         return None
-    if extras and not (len(extras) == 1 and tag == SOURCE_ASSET["tag"]
-                       and all(extras[0].get(k) == SOURCE_ASSET[k] for k in ("name", "size", "digest"))):
+    if not TAG_RE.fullmatch(tag):
+        return None
+    major = int(tag.rsplit('-build.', 1)[1].split('.')[0])
+    if major >= 8:
+        if len(extras) != 1:
+            return None
+        extra = extras[0]
+        checksum = extra.get('digest') or ''
+        if not (extra.get('name') == f'corresponding-source-{tag[1:]}.tar.gz'
+                and isinstance(extra.get('size'), int) and extra['size'] > 0
+                and re.fullmatch(r'sha256:[a-f0-9]{64}', checksum)
+                and checksum[7:] in (release.get('body') or '')):
+            return None
+    elif extras and not (len(extras) == 1 and tag == SOURCE_ASSET['tag']
+                         and all(extras[0].get(k) == SOURCE_ASSET[k] for k in ('name', 'size', 'digest'))):
         return None
     return programs
 
@@ -362,6 +375,19 @@ class ResultTests(unittest.TestCase):
         self.release["assets"][0]["digest"] = "sha256:" + "c" * 64
         self.assertFalse(make_record(self.run, self.jobs, [self.release], [recovery])
                          .get("manual_recovery_verified", False))
+
+    def test_stable_zero_requires_verified_source(self):
+        tag = "v1.12.0-essential4.3.1-fast-build.8.0"
+        self.release["tag_name"] = tag
+        self.release["assets"] = [{"name": n, "size": 1} for n in (f"ghb-{tag[1:]}-ubuntu26.04-amd64", f"HandBrakeCLI-{tag[1:]}-ubuntu26.04-amd64", "sha256.txt")]
+        self.assertIsNone(make_record(self.run, self.jobs, [self.release])["release_tag"])
+        self.release["assets"].append({"name": f"corresponding-source-{tag[1:]}.tar.gz", "size": 123, "digest": "sha256:" + "a" * 64})
+        self.release["body"] += "\nSource SHA-256: `" + "a" * 64 + "`"
+        self.assertTrue(make_record(self.run, self.jobs, [self.release])["release_verified"])
+        self.release["assets"][-1]["digest"] = "sha256:" + "b" * 64
+        self.assertIsNone(make_record(self.run, self.jobs, [self.release])["release_tag"])
+        self.release["tag_name"] += "-beta.1"
+        self.assertIsNone(make_record(self.run, self.jobs, [self.release])["release_tag"])
 
     def test_known_source_asset_does_not_change_binary_recovery(self):
         tag = SOURCE_ASSET["tag"]

@@ -46,4 +46,9 @@ if [[ $mode != --compile-only ]]; then
 fi
 mkdir "$out"
 install -m 755 "$work/bin/ghb" "$work/bin/HandBrakeCLI" "$out/"
+if [[ $mode == --compile-only ]]; then
+    python3 "$here/.github/scripts/source-bundle.py" create \
+        --work "$work/build" --cargo "${CARGO_HOME:-$HOME/.cargo}" \
+        --package "$out/corresponding-source.tar.gz" --gui "$out/ghb" --cli "$out/HandBrakeCLI"
+fi
 (cd "$out" && sha256sum ghb HandBrakeCLI)

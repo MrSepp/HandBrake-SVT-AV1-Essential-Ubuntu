@@ -2,6 +2,25 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # Shared release ref checks. Source this file; callers enable set -euo pipefail.
 
+valid_stable_build() {
+    [[ $1 =~ ^[1-9][0-9]{0,8}\.(0|[1-9][0-9]{0,8})$ ]]
+}
+
+valid_beta_build() {
+    [[ $1 =~ ^[1-9][0-9]{0,8}\.(0|[1-9][0-9]{0,8})-beta\.[1-9][0-9]{0,8}$ ]]
+}
+
+validate_build_request() {
+    local build=$1 publish=$2 ref=$3
+    if valid_beta_build "$build"; then
+        [[ $publish == false && $ref == refs/heads/candidate/* ]]
+    elif valid_stable_build "$build"; then
+        [[ $ref == refs/heads/main ]]
+    else
+        return 1
+    fi
+}
+
 release_tag_sha() {
     local repo=$1 tag=$2
     gh api "repos/$repo/git/matching-refs/tags/$tag" |

@@ -1,0 +1,74 @@
+[
+  {
+    "file": "dav1d-1.5.5.tar.bz2",
+    "url": "https://github.com/HandBrake/HandBrake-contribs/releases/download/contribs2/dav1d-1.5.5.tar.bz2",
+    "sha256": "afc5378daba30eafd11d7b4f0ec863270d7b175f38393a2e1e0ff76f3a45c8b9",
+    "module": "libdav1d"
+  },
+  {
+    "file": "ffmpeg-9.1.tar.bz2",
+    "url": "https://github.com/HandBrake/HandBrake-contribs/releases/download/contribs2/ffmpeg-9.1.tar.bz2",
+    "sha256": "1ba978f21a9cdf3506a98afb6b410f62c42a7225b08952ff437204156dfe7bef",
+    "module": "ffmpeg"
+  },
+  {
+    "file": "zimg-snapshot-20250624.tar.gz",
+    "url": "https://github.com/HandBrake/HandBrake-contribs/releases/download/contribs2/zimg-snapshot-20250624.tar.gz",
+    "sha256": "19a96cdc266466be58be86a9271bedb1f080bf4cc14f5ed58ac39dc5b970fd17",
+    "module": "zimg"
+  },
+  {
+    "file": "libdvdread-7.1.1.tar.bz2",
+    "url": "https://github.com/HandBrake/HandBrake-contribs/releases/download/contribs2/libdvdread-7.1.1.tar.bz2",
+    "sha256": "6dec544f502d7af70c5a8f8f19a49ffe2daca60dbd8fc0b4ffe3597fa791c24c",
+    "module": "libdvdread"
+  },
+  {
+    "file": "libdvdnav-7.0.0.tar.bz2",
+    "url": "https://github.com/HandBrake/HandBrake-contribs/releases/download/contribs2/libdvdnav-7.0.0.tar.bz2",
+    "sha256": "1363cdfaf6e92c0b574579299b5480f5867fb32989451468a28f3f402ec48787",
+    "module": "libdvdnav"
+  },
+  {
+    "file": "libvpl-2.17.0.tar.gz",
+    "url": "https://github.com/HandBrake/HandBrake-contribs/releases/download/contribs2/libvpl-2.17.0.tar.gz",
+    "sha256": "4de3e2faf1e8307fb282e4a43f443191810f6a6b0a484fffa7995ba1c814c6ec",
+    "module": "libvpl"
+  },
+  {
+    "file": "libbluray-1.5.2.tar.bz2",
+    "url": "https://github.com/HandBrake/HandBrake-contribs/releases/download/contribs2/libbluray-1.5.2.tar.bz2",
+    "sha256": "c7e2d9946132335fd19390831df289a5a6bcc32c432d6661a01da24c0817c072",
+    "module": "libbluray"
+  },
+  {
+    "file": "libudfread-1.2.0.tar.xz",
+    "url": "https://github.com/HandBrake/HandBrake-contribs/releases/download/contribs2/libudfread-1.2.0.tar.xz",
+    "sha256": "bb477cbd4cfbfc7787d9d05b71ee5e70430f5cfebf1297497f7e83547958050f",
+    "module": "libudfread"
+  },
+  {
+    "file": "x265_4.4.tar.gz",
+    "url": "https://github.com/HandBrake/HandBrake-contribs/releases/download/contribs2/x265_4.4.tar.gz",
+    "sha256": "b33b181351b004994cc02a92b4d24f389c2d666caf5edb8a96a43422e0989aee",
+    "module": "x265"
+  },
+  {
+    "file": "dovi_tool-libdovi-3.4.0.tar.gz",
+    "url": "https://github.com/HandBrake/HandBrake-contribs/releases/download/contribs2/dovi_tool-libdovi-3.4.0.tar.gz",
+    "sha256": "8eac4d1c3134f53e8eb216db6450307a737425844113e480d1e9713c142a9fa2",
+    "module": "libdovi"
+  },
+  {
+    "file": "SVT-AV1-Essential-4.3.1-fgs_hotfix-Essential.tar.gz",
+    "url": "https://github.com/nekotrix/SVT-AV1-Essential/archive/refs/tags/v4.3.1-fgs_hotfix-Essential.tar.gz",
+    "sha256": "2df5ddc9ec9ef8b36318b9e32edeb051eed02bfa38166e7bfb84ed5727bd8c69",
+    "module": "svt-av1"
+  },
+  {
+    "file": "HandBrake-1.12.0-source.tar.bz2",
+    "url": "https://github.com/HandBrake/HandBrake/releases/download/1.12.0/HandBrake-1.12.0-source.tar.bz2",
+    "sha256": "333af0e30046b5e1e1d5cdd81973f1fdb2a76a2265a85590d5cc74126369bd21",
+    "module": "HandBrake"
+  }
+]

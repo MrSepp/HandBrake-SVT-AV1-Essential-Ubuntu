@@ -12,6 +12,7 @@ if [[ ! -f candidate/sha256.txt ]]; then
 fi
 (cd candidate && diff -u sha256.txt <(sha256sum ghb HandBrakeCLI))
 bash .github/scripts/post-compile.sh candidate diagnostics
+python3 .github/scripts/source-bundle.py verify --package candidate/corresponding-source.tar.gz --gui candidate/ghb --cli candidate/HandBrakeCLI
 bash .github/scripts/reference.sh reference
 docker pull ubuntu:26.04
 image=$(docker image inspect ubuntu:26.04 --format '{{index .RepoDigests 0}}')

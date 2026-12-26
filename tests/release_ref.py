@@ -11,9 +11,10 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 SHA = "a" * 40
 OTHER = "b" * 40
-TAG = "v1.12.0-essential4.3.1-fast-build.7.4"
+TAG = "v1.12.0-essential4.3.1-fast-build.8.0"
 GUI = f"ghb-{TAG[1:]}-ubuntu26.04-amd64"
 CLI = f"HandBrakeCLI-{TAG[1:]}-ubuntu26.04-amd64"
+SOURCE = f"corresponding-source-{TAG[1:]}.tar.gz"
 # Mock the external gh process, retaining state across separate invocations.
 MOCK = r'''#!/usr/bin/env python3
 import json, os, sys, shutil
@@ -46,7 +47,7 @@ elif a[:2]==["release","create"]:
     s["release"]=True
 elif a[:2]==["release","upload"]:
     if s["release"] is not True: fail()
-    s["assets"]=a[3:6]
+    s["assets"]=a[3:7]
 elif a[:2]==["release","view"]:
     out({"isDraft":s["release"],"assets":[{"name":n} for n in s["assets"]]})
 elif a[:2]==["release","download"]:
@@ -54,6 +55,7 @@ elif a[:2]==["release","download"]:
         dest=Path(value("--dir"))/n
         shutil.copyfile(n,dest)
         if s.get("tamper") and n.startswith("ghb-"): dest.write_bytes(b"corrupt")
+        if s.get("tamper_source") and n.startswith("corresponding-source-"): dest.write_bytes(b"corrupt source")
 elif a[:2]==["release","edit"]:
     if s["release"] is not True: fail()
     s["release"]=False
@@ -83,6 +85,8 @@ class ReleaseTests(unittest.TestCase):
         # Real ELF architecture checks and SHA-256; no executable runs.
         for n in (GUI, CLI): shutil.copyfile("/bin/true", rel/n)
         (rel/"sha256.txt").write_bytes(subprocess.check_output(["sha256sum",GUI,CLI],cwd=rel))
+        (rel/SOURCE).write_bytes(b"fixture source archive, independently verified by validation job")
+        (rel/"source.sha256").write_bytes(subprocess.check_output(["sha256sum",SOURCE],cwd=rel))
     def run_script(self, script, success=True):
         self.state.write_text(json.dumps(self.s))
         p=subprocess.run(["bash","-euo","pipefail","-c",script],cwd=self.root,env=self.env,
@@ -96,6 +100,22 @@ class ReleaseTests(unittest.TestCase):
         return self.run_script("bash .github/scripts/publish.sh",success)
     def release_calls(self):
         return [a[1] for a in self.s["calls"] if a[0]=="release"]
+    def test_stable_and_beta_version_rules(self):
+        self.run_script('source .github/scripts/release-ref.sh; validate_build_request 8.0 true refs/heads/main; validate_build_request 8.1 false refs/heads/main; validate_build_request 8.0-beta.1 false refs/heads/candidate/8.0')
+        for version, publish, ref in (("8.0-beta.1", "true", "refs/heads/candidate/8.0"),
+                                      ("8.0-beta.1", "false", "refs/heads/main"),
+                                      ("8.0", "true", "refs/heads/candidate/8.0"),
+                                      ("8.00", "true", "refs/heads/main"),
+                                      ("8.0-beta.0", "false", "refs/heads/candidate/8.0")):
+            self.run_script(f'source .github/scripts/release-ref.sh; validate_build_request {version} {publish} {ref}', False)
+    def test_source_corruption_prevents_promotion(self):
+        self.s["tamper_source"]=True
+        self.publish(False)
+        self.assertNotIn("edit",self.release_calls())
+    def test_missing_source_prevents_tag_creation(self):
+        (self.root / "release" / SOURCE).unlink()
+        self.publish(False)
+        self.assertFalse(self.release_calls())
     def test_head(self):
         self.guard()
         self.assertFalse(any("POST" in a for a in self.s["calls"]))
@@ -135,7 +155,7 @@ class ReleaseTests(unittest.TestCase):
         self.publish()
         self.assertTrue(any("--latest=false" in a for a in self.s["calls"]))
     def test_published_retry_only_reads(self):
-        self.s.update(tag=SHA,release=False,assets=[GUI,CLI,"sha256.txt"])
+        self.s.update(tag=SHA,release=False,assets=[GUI,CLI,"sha256.txt",SOURCE])
         self.publish()
         self.assertEqual(self.release_calls(),["view","download"])
     def test_resume_existing_draft(self):

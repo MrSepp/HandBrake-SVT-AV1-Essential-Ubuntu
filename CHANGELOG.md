@@ -16,6 +16,12 @@ Releases sind über ihre Tags eindeutig dem jeweiligen Quellstand und CI-Lauf zu
 | [6.1](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/actions/runs/51726385118/attempts/1) | fehlgeschlagen | bestanden / fehlgeschlagen / übersprungen | Kein zugeordneter Release |
 <!-- build-history:end -->
 
+## 8.0 — Entwicklung (noch nicht veröffentlicht)
+
+- Isolierte Beta-Läufe mit `8.0-beta.N`; der stabile Tag `8.0` wird erst nach grünen Build-/Validate-/Publish-Gates vergeben. Die Version `8.0` ist bis dahin kein Release.
+- Praxisnahe RF32/LP6-Prüfung bei 1080p, fest gepinnte 7.3-Referenz und zusätzliche diagnostische XPSNR-Werte. Die ältere 7.1-Regressionsmatrix bleibt erhalten.
+- Erforderliches, buildbezogenes Quellcodepaket und dessen separate Prüfung vor Veröffentlichung. Keine experimentellen Encoder- oder Compilerflag-Änderungen ohne belegten Gewinn.
+
 ## Quellcode und Repository-Pflege — 2026-12-26
 
 - Geprüftes Quellcodepaket für 2.1, 4.1, 7.1 und 7.3 bereitgestellt und in allen vier Releases verlinkt ([SOURCE.md](SOURCE.md)). Unveränderte Programmdateien und Prüfsummen.
