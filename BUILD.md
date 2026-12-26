@@ -76,7 +76,7 @@ bash .github/scripts/preflight.sh
 
 Der Preflight startet keinen GitHub-Workflow, pusht nichts und veröffentlicht kein Release. Er setzt einen gerade aus dem aktuellen Quellstand kompilierten Kandidaten voraus. Erst nach grüner Prüfung im lokalen Entwicklungsworkflow pushen; ein Git-Ref-Update über die API kann diesen lokalen Prozess technisch umgehen. CI prüft immer die im Lauf kompilierten Dateien erneut.
 
-Der feste Referenzstand ist [Build 7.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.7.1); `reference.sh` lädt exakt dessen CLI und gleicht sie mit dem im Repository festgehaltenen SHA-256-Digest ab. Nicht automatisch auf Latest umstellen.
+Der aktuell geprüfte Release in [BUILD-STATUS.md](BUILD-STATUS.md) ist der praktische Ausgangsstand für neue Änderungen. Die CI-Vergleichsreferenz bleibt bewusst separat: [Build 7.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.7.1); `reference.sh` lädt exakt dessen CLI und gleicht sie mit dem im Repository festgehaltenen SHA-256-Digest ab. Nicht automatisch auf Latest umstellen.
 
 `tests/quality.py`:
 
@@ -91,12 +91,20 @@ Der feste Referenzstand ist [Build 7.1](https://github.com/MrSepp/HandBrake-PSYE
 Weitere Ausbaustufen: kuratierte frei lizenzierte Realfilm-Clips, subjektive A/B-Analyse, VMAF (getrennt nach SDR/HDR), SSIMULACRA2/XPSNR und BD-Rate über ausreichend viele Bitratenpunkte; separat instrumentierte Sanitizer-/Fuzz- und Langzeittests, HDR10+/Dolby-Vision-Prüfung mit geeigneten Samples sowie wiederholbare CPU-/RAM-/Temperatur-/Energie-Benchmarks auf dem i5-12600H. Diese sind noch keine automatischen Release-Gates. Encoderparameter, Presets und Optimierungsflags wurden nicht geändert.
 
 
+## Praxischeck: RF 32 / LP 6
+
+Ein Vergleich derselben 1080p-SDR-Quelle mit Build 7.3, Preset 4, VQ, `keyint=250:film-grain=0:lp=6` ergab bei RF 32 rund 12,6 % weniger Dateigröße als bei RF 30. Im Vergleich zum früheren PSYEX-Encode lag das mittlere SSIM leicht höher und der gepoolte PSNR praktisch gleichauf, bei rund 25 % größerer Gesamtdatei. RF 34 war kleiner, verfehlte aber diese Referenzwerte knapp. RF 32 benötigte 26:36 Minuten für rund 20:28 Minuten Quellmaterial (19,31 fps); die frühere PSYEX-Laufzeit lag laut manueller Zeitangabe über einer Stunde.
+
+Ein separater 15-minütiger CPU-Check zeigte mit `lp=6` rund 92 % CPU-Zeit für HandBrake auf einem 16-Thread-Hybridsystem. Die Takt- und Stromsparrichtlinie beeinflusst die Laufzeit; ein direkter Leistungsvergleich mit LP 5 und vergleichbare Energiemessungen fehlen. Deshalb ist LP 6 ein erprobter Ausgangspunkt, kein Beweis optimaler Energieeffizienz.
+
+Die Zahlen beschreiben einen einzelnen SDR-Praxisvergleich, keine allgemeine Rate-Distortion-Kurve. Weder bei identischem Videopayload noch mit visueller A/B-Prüfung oder VMAF wurde eine generelle Überlegenheit gegenüber PSYEX nachgewiesen. Die [CI-Qualitätsgates](#qualitäts-gate-und-lokale-freigabe-vor-einem-künftigen-push) bleiben vom Praxischeck unabhängig. Kein Wechsel der im Encoder festgelegten Defaults.
+
 ## Automatische Dokumentationspflege
 
 Der separate [Dokumentationsworkflow](.github/workflows/build-documentation.yml) startet nach jedem abgeschlossenen HandBrake-Build von `main`, unabhängig vom Erfolg. Er liest ausschließlich GitHub-Lauf-, Job- und Release-Metadaten, führt keine Kandidaten oder heruntergeladenen Artefakte aus und aktualisiert:
 
-- `README.md`: aktueller GitHub-Release und letzter dokumentierter CI-Lauf.
-- `CHANGELOG.md`: persistente, nach Lauf/Versuch deduplizierte Build-Historie.
+- `README.md`: aktueller geprüfter Release als Ausgangsstand (oder ausdrücklich unverifizierter Latest) und letzter dokumentierter CI-Lauf.
+- `CHANGELOG.md`: geprüfter Release als Ausgangsstand und persistente, nach Lauf/Versuch deduplizierte Build-Historie.
 - [BUILD-STATUS.md](BUILD-STATUS.md): Prüfstatus pro Job, Fehlerstufen, Release-Assets, Digests und Links.
 - `docs/build-history.json`: maschinenlesbare Build-Historie.
 

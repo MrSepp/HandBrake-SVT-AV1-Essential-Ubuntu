@@ -159,15 +159,17 @@ def render(records, latest_release, root=Path(".")):
             "unexpected latest release")
     newest = records[0]
     latest_record = next((r for r in records if r["release_tag"] == tag), None)
-    integrity = ("vollständig verifizierter Release" if latest_record and latest_record["release_verified"]
-                 else "GitHub Latest; vollständige CI-Verifikation nicht in der Historie bestätigt")
+    verified = bool(latest_record and (latest_record["release_verified"] or latest_record.get("manual_recovery_verified")))
+    integrity = ("Build, Validate und Publish bestanden; Assets verifiziert" if latest_record and latest_record["release_verified"]
+                 else "GitHub Latest; vollständige Verifikation nicht in der Historie bestätigt")
     if latest_record and latest_record.get("manual_recovery_verified"):
-        integrity = "manuell veröffentlicht; Build und Validate bestanden, SHA-256 verifiziert; automatischer Publish fehlgeschlagen"
+        integrity = "Build und Validate bestanden; manuell veröffentlicht, SHA-256 verifiziert (CI-Publish fehlgeschlagen)"
+    label = "Aktueller geprüfter Release (Ausgangsstand)" if verified else "Aktueller GitHub-Release (noch nicht vollständig verifiziert)"
+    latest_line = f"**{label}:** {tag_link(tag)} — {integrity}."
     newest_run = f"[{newest['run_number']}.{newest['attempt']}]({run_id_link(newest)})"
-    managed(root / "README.md", "build-status",
-            f"**Aktueller GitHub-Release:** {tag_link(tag)} ({integrity}).\n\n"
-            f"**Letzter dokumentierter CI-Lauf:** {newest_run} — {LABEL[newest['conclusion']]}. "
-            "[Prüfstatus und Build-Historie](BUILD-STATUS.md).")
+    ci_line = f"**Letzter dokumentierter CI-Lauf:** {newest_run} — {LABEL[newest['conclusion']]}."
+    managed(root / "README.md", "build-status", latest_line + "\n\n" + ci_line +
+            " [Prüfstatus und Build-Historie](BUILD-STATUS.md).")
     lines = ["| GitHub-Lauf | Ergebnis | Build / Validate / Publish | Release |",
              "| --- | --- | --- | --- |"]
     for r in records:
@@ -175,11 +177,13 @@ def render(records, latest_release, root=Path(".")):
         link = f"[{r['run_number']}.{r['attempt']}]({run_id_link(r)})"
         lines.append(f"| {link} | {LABEL[r['conclusion']]} | {gates} | {release_cell(r)} |")
     table = "\n".join(lines)
-    managed(root / "CHANGELOG.md", "build-history", table)
-    status = ["# Build- und Release-Status", "",
-              f"**GitHub Latest:** {tag_link(tag)} — {integrity}.",
-              "", f"**Letzter dokumentierter CI-Lauf:** {newest_run} — {LABEL[newest['conclusion']]}.",
-              f"Commit: [`{newest['head_sha'][:12]}`]({BASE}/commit/{newest['head_sha']}).",
+    managed(root / "CHANGELOG.md", "build-history", latest_line + "\n\n" + table)
+    status = ["# Build- und Release-Status", "", latest_line]
+    if latest_record:
+        source = latest_record["head_sha"]
+        status += [f"Release-Quellcommit: [`{source[:12]}`]({BASE}/commit/{source})."]
+    status += ["", ci_line,
+              f"CI-Quellcommit: [`{newest['head_sha'][:12]}`]({BASE}/commit/{newest['head_sha']}).",
               f"Letzte Aktualisierung des abgeschlossenen Laufs (UTC): `{clean_text(newest['completed_at'])}`.", "",
               "## Latest-Release: veröffentlichte Assets", "",
               "| Datei | Bytes | GitHub-Digest |", "| --- | ---: | --- |"]
@@ -290,6 +294,28 @@ class ResultTests(unittest.TestCase):
         self.run["head_repository"]["full_name"] = "other/repo"
         with self.assertRaises(ValueError):
             make_record(self.run, self.jobs, [])
+
+    def test_render_verified_recovery_and_failed_latest_run(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "README.md").write_text("<!-- build-status:start -->\n<!-- build-status:end -->\n")
+            (root / "CHANGELOG.md").write_text("<!-- build-history:start -->\n<!-- build-history:end -->\n")
+            record = make_record(self.run, self.jobs, [self.release])
+            record.update(conclusion="failure", release_verified=False, manual_recovery_verified=True)
+            newer = dict(record, run_number=9, attempt=2, release_tag=None, manual_recovery_verified=False)
+            render([record, newer], self.release, root)
+            for path in ("README.md", "CHANGELOG.md", "BUILD-STATUS.md"):
+                output = (root / path).read_text()
+                self.assertIn("Aktueller geprüfter Release (Ausgangsstand)", output)
+                self.assertIn("CI-Publish fehlgeschlagen", output)
+                self.assertIn("fehlgeschlagen", output)
+            record["manual_recovery_verified"] = False
+            render([record, newer], self.release, root)
+            for path in ("README.md", "CHANGELOG.md", "BUILD-STATUS.md"):
+                output = (root / path).read_text()
+                self.assertNotIn("Aktueller geprüfter Release (Ausgangsstand)", output)
+                self.assertIn("noch nicht vollständig verifiziert", output)
 
     def test_idempotent(self):
         import tempfile

@@ -11,7 +11,7 @@ Inoffizielle native HandBrake-Builds mit SVT-AV1-Essential für Ubuntu/Xubuntu 2
 | Zielsystem | Ubuntu 26.04 LTS, x86-64 |
 
 <!-- build-status:start -->
-**Aktueller GitHub-Release:** [v1.12.0-essential4.3.1-fast-build.7.3](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.7.3) (manuell veröffentlicht; Build und Validate bestanden, SHA-256 verifiziert; automatischer Publish fehlgeschlagen).
+**Aktueller geprüfter Release (Ausgangsstand):** [v1.12.0-essential4.3.1-fast-build.7.3](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.7.3) — Build und Validate bestanden; manuell veröffentlicht, SHA-256 verifiziert (CI-Publish fehlgeschlagen).
 
 **Letzter dokumentierter CI-Lauf:** [9.2](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51841356179/attempts/2) — fehlgeschlagen. [Prüfstatus und Build-Historie](BUILD-STATUS.md).
 <!-- build-status:end -->
@@ -35,6 +35,19 @@ chmod +x ghb-*-essential*-ubuntu26.04-amd64 &&
 ```
 
 Für die CLI entsprechend den Dateinamen `HandBrakeCLI-…` verwenden. Die von GitHub automatisch angebotenen Source-Code-Archive sind keine Programmdateien. Die nativen Programme benötigen Systembibliotheken; siehe [Laufzeitabhängigkeiten](BUILD.md#laufzeitabhängigkeiten).
+
+## 1080p-SDR: bewährter Startpunkt
+
+Für normale 1080p-SDR-Quellen ohne Film-Grain-Synthese hat sich folgender Kompromiss bewährt:
+
+| Videoeinstellung | Wert |
+| --- | --- |
+| Encoder | AV1 10-bit (SVT-AV1-Essential) |
+| Constant Quality | RF 32 |
+| Preset / Tune | 4 / VQ |
+| Zusätzliche Optionen | `keyint=250:film-grain=0:lp=6` |
+
+RF 32 war im 1080p-SDR-Vergleich der Sweet Spot: bei SSIM und PSNR etwa auf PSYEX-Niveau, deutlich kürzere Laufzeit, allerdings mit größerer Datei. `lp=6` ist die höchste Parallelisierungsstufe dieser Essential-Version, keine Begrenzung auf sechs Kerne. Auf einem getesteten 16-Thread-Hybridsystem erreichte HandBrake damit rund 92 % CPU-Auslastung. Bei Film Grain, HDR oder anderen Auflösungen neu testen. [Messwerte und Testaufbau](BUILD.md#praxischeck-rf-32--lp-6).
 
 ## Encoder und Kompatibilität
 

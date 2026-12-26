@@ -1,9 +1,10 @@
 # Build- und Release-Status
 
-**GitHub Latest:** [v1.12.0-essential4.3.1-fast-build.7.3](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.7.3) — manuell veröffentlicht; Build und Validate bestanden, SHA-256 verifiziert; automatischer Publish fehlgeschlagen.
+**Aktueller geprüfter Release (Ausgangsstand):** [v1.12.0-essential4.3.1-fast-build.7.3](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.7.3) — Build und Validate bestanden; manuell veröffentlicht, SHA-256 verifiziert (CI-Publish fehlgeschlagen).
+Release-Quellcommit: [`39453fcab57a`](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/commit/39453fcab57a71825a36a6d7279c5200d858a54c).
 
 **Letzter dokumentierter CI-Lauf:** [9.2](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51841356179/attempts/2) — fehlgeschlagen.
-Commit: [`39453fcab57a`](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/commit/39453fcab57a71825a36a6d7279c5200d858a54c).
+CI-Quellcommit: [`39453fcab57a`](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/commit/39453fcab57a71825a36a6d7279c5200d858a54c).
 Letzte Aktualisierung des abgeschlossenen Laufs (UTC): `2026-12-25T20:43:46Z`.
 
 ## Latest-Release: veröffentlichte Assets

@@ -5,6 +5,8 @@ Releases sind über ihre Tags eindeutig dem jeweiligen Quellstand und CI-Lauf zu
 ## CI-Build-Historie (automatisch)
 
 <!-- build-history:start -->
+**Aktueller geprüfter Release (Ausgangsstand):** [v1.12.0-essential4.3.1-fast-build.7.3](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.7.3) — Build und Validate bestanden; manuell veröffentlicht, SHA-256 verifiziert (CI-Publish fehlgeschlagen).
+
 | GitHub-Lauf | Ergebnis | Build / Validate / Publish | Release |
 | --- | --- | --- | --- |
 | [9.2](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51841356179/attempts/2) | fehlgeschlagen | bestanden / bestanden / fehlgeschlagen | Kein zugeordneter Release |
@@ -27,6 +29,7 @@ Releases sind über ihre Tags eindeutig dem jeweiligen Quellstand und CI-Lauf zu
 - CI 9.1: Kompilierung und sämtliche erweiterten Qualitäts-Gates bestanden. In den drei RF30-Szenarien keine SSIM- oder PSNR-Abweichung zu Build 7.1.
 - Automatischer Publish scheiterte mit HTTP 403; auch der isolierte Wiederholungsversuch 9.2 schlug fehl. Release aus den unveränderten geprüften Artefakten manuell wiederhergestellt, SHA-256 von Archiv und allen Release-Assets abgeglichen, Quellcommit und Latest-Status verifiziert. Kein neuer Build.
 - Die anschließende Ursachenanalyse hat den Workflow-Wechsel zwischen dem Build-Commit und `main` als Ursache identifiziert; siehe Release-Prozess oben.
+- Praxischeck mit 1080p SDR: RF 32, Preset 4, VQ und `lp=6` als Startpunkt dokumentiert. RF 32 war im Vergleich mit RF 30 und RF 34 der ausgewogene Punkt für Größe, gemessene Qualität und Laufzeit; kein geänderter Encoder-Default und kein neuer Build.
 
 ### Korrektur des Prüfverfahrens nach CI-Lauf 8.1
 
