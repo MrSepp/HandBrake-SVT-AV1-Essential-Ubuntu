@@ -9,7 +9,10 @@ import re
 import subprocess
 import unittest
 
-REPO = "MrSepp/HandBrake-PSYEX-Ubuntu"
+REPO = "MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu"
+REPO_ID = 1510589481
+# The old release notes and CI links predate the rename.
+LEGACY_REPO = "MrSepp/HandBrake-PSYEX-Ubuntu"
 WORKFLOW_ID = 467290551
 HISTORY = Path("docs/build-history.json")
 RECOVERIES = Path("docs/release-recoveries.json")
@@ -43,6 +46,12 @@ def tag_link(tag):
     return f"[{tag}]({BASE}/releases/tag/{tag})"
 
 
+def run_url_pattern(run_id):
+    # Accept both repository paths, but never a prefix of another run ID.
+    bases = (BASE, f"https://github.com/{LEGACY_REPO}")
+    return "(?:" + "|".join(re.escape(f"{base}/actions/runs/{run_id}") for base in bases) + ")"
+
+
 def clean_text(value):
     # Plain single-line Markdown text from metadata, not trusted as markup.
     safe = re.sub(r"[\r\n\t]+", " ", str(value))[:240]
@@ -52,7 +61,9 @@ def clean_text(value):
 def valid_run(run):
     require(run.get("workflow_id") == WORKFLOW_ID, "wrong workflow")
     require(run.get("head_branch") == "main", "not a main build")
-    require(run.get("head_repository", {}).get("full_name") == REPO, "foreign repository")
+    head_repo = run.get("head_repository") or {}
+    require(head_repo.get("id") == REPO_ID and head_repo.get("full_name") in (REPO, LEGACY_REPO),
+            "foreign repository")
     require(run.get("status") == "completed", "build not yet completed")
     require(run.get("conclusion") in CONCLUSIONS, "unknown conclusion")
     require(re.fullmatch(r"[a-f0-9]{40}", run.get("head_sha", "")), "invalid commit SHA")
@@ -65,10 +76,10 @@ def release_matches(release, run):
     if release.get("resolved_tag_sha") != run["head_sha"]:
         return False
     body = release.get("body") or ""
-    run_url = f"{BASE}/actions/runs/{run['id']}"
-    if re.search(rf"{re.escape(run_url)}/attempts/{run['run_attempt']}(?![0-9])", body):
+    run_url = run_url_pattern(run["id"])
+    if re.search(rf"{run_url}/attempts/{run['run_attempt']}(?![0-9A-Za-z_/])", body):
         pass
-    elif re.search(rf"{re.escape(run_url)}(?![0-9/])", body):
+    elif re.search(rf"{run_url}(?![0-9A-Za-z_/])", body):
         # Older notes link only the run. Assign them to the attempt whose
         # execution interval contains publication, not every re-run.
         published = release.get("published_at")
@@ -214,7 +225,8 @@ def save(record, latest, root=Path(".")):
 
 
 def synchronize():
-    require(os.environ.get("GITHUB_REPOSITORY") == REPO, "unexpected repository")
+    require(os.environ.get("GITHUB_REPOSITORY") == REPO and
+            os.environ.get("GITHUB_REPOSITORY_ID") == str(REPO_ID), "unexpected repository")
     rid = os.environ.get("SOURCE_RUN_ID", "")
     attempt = os.environ.get("SOURCE_ATTEMPT", "")
     require(re.fullmatch(r"[1-9][0-9]*", rid), "invalid run id")
@@ -230,10 +242,10 @@ def synchronize():
     releases = [r for page in api("releases?per_page=100", True) for r in page]
     # target_commitish can be "main" for releases based on an existing tag.
     # Resolve the actual lightweight tag, never infer provenance from that field.
-    run_url = f"{BASE}/actions/runs/{rid}"
+    run_url = run_url_pattern(rid)
     for release in releases:
         tag = release.get("tag_name", "")
-        if TAG_RE.fullmatch(tag) and not release.get("draft") and run_url in (release.get("body") or ""):
+        if TAG_RE.fullmatch(tag) and not release.get("draft") and re.search(rf"{run_url}(?![0-9A-Za-z_])", release.get("body") or ""):
             target = api(f"git/ref/tags/{tag}")["object"]
             if target.get("type") == "commit":
                 release["resolved_tag_sha"] = target.get("sha")
@@ -244,7 +256,7 @@ def synchronize():
 
 class ResultTests(unittest.TestCase):
     def setUp(self):
-        self.run = {"workflow_id": WORKFLOW_ID, "head_branch": "main", "head_repository": {"full_name": REPO},
+        self.run = {"workflow_id": WORKFLOW_ID, "head_branch": "main", "head_repository": {"full_name": REPO, "id": REPO_ID},
                     "status": "completed", "conclusion": "success", "id": 123,
                     "run_number": 8, "run_attempt": 1, "head_sha": "a" * 40,
                     "updated_at": "2026-12-25T18:00:00Z"}
@@ -258,6 +270,22 @@ class ResultTests(unittest.TestCase):
 
     def test_release(self):
         self.assertTrue(make_record(self.run, self.jobs, [self.release])["release_verified"])
+
+    def test_historical_release_after_rename(self):
+        self.release["body"] = self.release["body"].replace(REPO, LEGACY_REPO)
+        self.run["head_repository"]["full_name"] = LEGACY_REPO
+        self.assertTrue(make_record(self.run, self.jobs, [self.release])["release_verified"])
+        self.release["body"] = self.release["body"].replace("/runs/123/", "/runs/1234/")
+        self.assertIsNone(make_record(self.run, self.jobs, [self.release])["release_tag"])
+
+    def test_historical_wrong_attempt(self):
+        self.release["body"] = self.release["body"].replace(REPO, LEGACY_REPO).replace("/attempts/1", "/attempts/2")
+        self.assertIsNone(make_record(self.run, self.jobs, [self.release])["release_tag"])
+
+    def test_same_name_foreign_id_rejected(self):
+        self.run["head_repository"]["id"] = REPO_ID + 1
+        with self.assertRaises(ValueError):
+            make_record(self.run, self.jobs, [])
 
     def test_wrong_tag_provenance(self):
         self.release["resolved_tag_sha"] = "b" * 40

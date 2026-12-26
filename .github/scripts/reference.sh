@@ -5,7 +5,7 @@ set -euo pipefail
 tag=v1.12.0-essential4.3.1-fast-build.7.1
 asset=HandBrakeCLI-1.12.0-essential4.3.1-fast-build.7.1-ubuntu26.04-amd64
 digest=e2b9b3462ca5461988c2f72310a34bcb0c82cce88d821ddff3340164271d746f
-repo=${GITHUB_REPOSITORY:-MrSepp/HandBrake-PSYEX-Ubuntu}
+repo=${GITHUB_REPOSITORY:-MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu}
 out=${1:?reference output directory}
 mkdir -p "$out"
 tmp=$(mktemp -d)

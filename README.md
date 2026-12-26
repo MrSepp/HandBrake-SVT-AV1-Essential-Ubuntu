@@ -2,7 +2,7 @@
 
 Inoffizielle native HandBrake-Builds mit SVT-AV1-Essential für Ubuntu/Xubuntu 26.04 LTS (amd64). Der Encoder unterstützt AV1 in 10 Bit und läuft auf der CPU. GTK-Oberfläche und CLI werden nach erfolgreichem Build als separate Binärdateien veröffentlicht.
 
-[Downloads](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases) · [Changelog](CHANGELOG.md) · [Build und Tests](BUILD.md)
+[Downloads](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/releases) · [Changelog](CHANGELOG.md) · [Build und Tests](BUILD.md)
 
 | Komponente | Version |
 | --- | --- |
@@ -11,14 +11,14 @@ Inoffizielle native HandBrake-Builds mit SVT-AV1-Essential für Ubuntu/Xubuntu 2
 | Zielsystem | Ubuntu 26.04 LTS, x86-64 |
 
 <!-- build-status:start -->
-**Aktueller geprüfter Release (Ausgangsstand):** [v1.12.0-essential4.3.1-fast-build.7.3](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.7.3) — Build und Validate bestanden; manuell veröffentlicht, SHA-256 verifiziert (CI-Publish fehlgeschlagen).
+**Aktueller geprüfter Release (Ausgangsstand):** [v1.12.0-essential4.3.1-fast-build.7.3](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.7.3) — Build und Validate bestanden; manuell veröffentlicht, SHA-256 verifiziert (CI-Publish fehlgeschlagen).
 
-**Letzter dokumentierter CI-Lauf:** [9.2](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51841356179/attempts/2) — fehlgeschlagen. [Prüfstatus und Build-Historie](BUILD-STATUS.md).
+**Letzter dokumentierter CI-Lauf:** [9.2](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/actions/runs/51841356179/attempts/2) — fehlgeschlagen. [Prüfstatus und Build-Historie](BUILD-STATUS.md).
 <!-- build-status:end -->
 
 ## Download und Start
 
-Die verfügbaren Essential-Builds sind unter [Releases](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases) zu finden. Historische Rückfalloption: [PSYEX 3.0.2-B / Build 4.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases/tag/v1.12.0-psyex3.0.2-B-build.4.1). Der aktuelle CI-Status ist unter [Actions](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions) einsehbar.
+Die verfügbaren Essential-Builds sind unter [Releases](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/releases) zu finden. Historische Rückfalloption: [PSYEX 3.0.2-B / Build 4.1](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/releases/tag/v1.12.0-psyex3.0.2-B-build.4.1). Der aktuelle CI-Status ist unter [Actions](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/actions) einsehbar.
 
 Jeder erfolgreiche Essential-Release enthält folgende Assets:
 

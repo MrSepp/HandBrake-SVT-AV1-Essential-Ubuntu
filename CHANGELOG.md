@@ -5,16 +5,21 @@ Releases sind über ihre Tags eindeutig dem jeweiligen Quellstand und CI-Lauf zu
 ## CI-Build-Historie (automatisch)
 
 <!-- build-history:start -->
-**Aktueller geprüfter Release (Ausgangsstand):** [v1.12.0-essential4.3.1-fast-build.7.3](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.7.3) — Build und Validate bestanden; manuell veröffentlicht, SHA-256 verifiziert (CI-Publish fehlgeschlagen).
+**Aktueller geprüfter Release (Ausgangsstand):** [v1.12.0-essential4.3.1-fast-build.7.3](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.7.3) — Build und Validate bestanden; manuell veröffentlicht, SHA-256 verifiziert (CI-Publish fehlgeschlagen).
 
 | GitHub-Lauf | Ergebnis | Build / Validate / Publish | Release |
 | --- | --- | --- | --- |
-| [9.2](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51841356179/attempts/2) | fehlgeschlagen | bestanden / bestanden / fehlgeschlagen | Kein zugeordneter Release |
-| [9.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51841356179/attempts/1) | fehlgeschlagen | bestanden / bestanden / fehlgeschlagen | [v1.12.0-essential4.3.1-fast-build.7.3](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.7.3) (manuell veröffentlicht; SHA-256 verifiziert) |
-| [8.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51838400590/attempts/1) | fehlgeschlagen | bestanden / fehlgeschlagen / übersprungen | Kein zugeordneter Release |
-| [7.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51755748437/attempts/1) | bestanden | bestanden / bestanden / bestanden | [v1.12.0-essential4.3.1-fast-build.7.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.7.1) (verifiziert) |
-| [6.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51726385118/attempts/1) | fehlgeschlagen | bestanden / fehlgeschlagen / übersprungen | Kein zugeordneter Release |
+| [9.2](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/actions/runs/51841356179/attempts/2) | fehlgeschlagen | bestanden / bestanden / fehlgeschlagen | Kein zugeordneter Release |
+| [9.1](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/actions/runs/51841356179/attempts/1) | fehlgeschlagen | bestanden / bestanden / fehlgeschlagen | [v1.12.0-essential4.3.1-fast-build.7.3](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.7.3) (manuell veröffentlicht; SHA-256 verifiziert) |
+| [8.1](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/actions/runs/51838400590/attempts/1) | fehlgeschlagen | bestanden / fehlgeschlagen / übersprungen | Kein zugeordneter Release |
+| [7.1](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/actions/runs/51755748437/attempts/1) | bestanden | bestanden / bestanden / bestanden | [v1.12.0-essential4.3.1-fast-build.7.1](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.7.1) (verifiziert) |
+| [6.1](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/actions/runs/51726385118/attempts/1) | fehlgeschlagen | bestanden / fehlgeschlagen / übersprungen | Kein zugeordneter Release |
 <!-- build-history:end -->
+
+## Repository umbenannt — 2026-12-26
+
+- Neuer Name: `HandBrake-SVT-AV1-Essential-Ubuntu`. Repository-ID, Release-Tags und Artefakte bleiben unverändert.
+- CI-Referenzdownload und Dokumentationsgenerator auf den neuen Pfad umgestellt. Historische CI-Links bleiben bei der Release-Zuordnung gültig; die Repository-ID wird zusätzlich geprüft. Kein neuer Build.
 
 ## Release-Prozess — Schutz vor HTTP 403 (ohne neuen Programm-Build)
 
@@ -22,9 +27,9 @@ Releases sind über ihre Tags eindeutig dem jeweiligen Quellstand und CI-Lauf zu
 - Workflow-Baum vor dem Kompilieren und unmittelbar vor der Tag-Erstellung prüfen. GitHub-Tag erst nach bestandener QA exakt auf den geprüften Commit setzen; Release-Entwurf ausschließlich für den verifizierten Tag erstellen.
 - Unveränderte Qualitäts-Gates, keine zusätzlichen Token-Rechte und keine automatischen Build-Trigger. Eigener manuell startbarer Live-Preflight für die Tag-/Entwurfstransaktion ohne Kompilierung.
 - Dokumentationszuordnung über den tatsächlich aufgelösten Git-Tag statt des potenziell abweichenden API-Feldes `target_commitish`.
-- [Live-Preflight 1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51849176013) erfolgreich: 11 Release-Regressions- und 7 Dokumentationstests, echter GitHub-Actions-Token mit `contents: write`, exakte Tag-Erstellung, Entwurf, Upload und bytegenauer Download; Testobjekte vollständig entfernt, Latest 7.3 und die drei ursprünglichen Assets unverändert. Die endgültige Promotion eines produktiven Releases wurde offline getestet; der Live-Preflight publiziert absichtlich keinen Release.
+- [Live-Preflight 1](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/actions/runs/51849176013) erfolgreich: 11 Release-Regressions- und 7 Dokumentationstests, echter GitHub-Actions-Token mit `contents: write`, exakte Tag-Erstellung, Entwurf, Upload und bytegenauer Download; Testobjekte vollständig entfernt, Latest 7.3 und die drei ursprünglichen Assets unverändert. Die endgültige Promotion eines produktiven Releases wurde offline getestet; der Live-Preflight publiziert absichtlich keinen Release.
 
-## [Build 7.3](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.7.3) — 2026-12-25
+## [Build 7.3](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.7.3) — 2026-12-25
 
 - CI 9.1: Kompilierung und sämtliche erweiterten Qualitäts-Gates bestanden. In den drei RF30-Szenarien keine SSIM- oder PSNR-Abweichung zu Build 7.1.
 - Automatischer Publish scheiterte mit HTTP 403; auch der isolierte Wiederholungsversuch 9.2 schlug fehl. Release aus den unveränderten geprüften Artefakten manuell wiederhergestellt, SHA-256 von Archiv und allen Release-Assets abgeglichen, Quellcommit und Latest-Status verifiziert. Kein neuer Build.
@@ -49,9 +54,9 @@ Releases sind über ihre Tags eindeutig dem jeweiligen Quellstand und CI-Lauf zu
 
 ## HandBrake 1.12.0 / Essential 4.3.1-fast
 
-[CI-Build 5.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51676731643) wurde nicht erfolgreich abgeschlossen; kein Release aus diesem Lauf. Versionsstatus: [Releases](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases).
+[CI-Build 5.1](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/actions/runs/51676731643) wurde nicht erfolgreich abgeschlossen; kein Release aus diesem Lauf. Versionsstatus: [Releases](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/releases).
 
-[CI-Build 6.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/actions/runs/51726385118) kompiliert erfolgreich; ABI-, GTK-, SIMD-, Locale- und Film-Grain-Tests bestanden. Die abschließende HDR10-Prüfung deckte einen Fehler in der HandBrake-Farbmetadatenübernahme auf; Veröffentlichung blockiert.
+[CI-Build 6.1](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/actions/runs/51726385118) kompiliert erfolgreich; ABI-, GTK-, SIMD-, Locale- und Film-Grain-Tests bestanden. Die abschließende HDR10-Prüfung deckte einen Fehler in der HandBrake-Farbmetadatenübernahme auf; Veröffentlichung blockiert.
 
 - Feldweiser Fallback fehlender Container-CICP-Werte aus dem decodierten Video anstelle verfrühter SDR-Standardwerte.
 - Thread-lokale C-Zahlen-Locale für SVT-Parameter, einschließlich HDR10-Metadaten; GUI-Sprache bleibt erhalten. HDR10-Prüfung untersucht beide Locales, Pixel- und Farbsignalisierung sowie die numerischen Mastering- und Content-Light-Metadaten.
@@ -66,12 +71,12 @@ Releases sind über ihre Tags eindeutig dem jeweiligen Quellstand und CI-Lauf zu
 - CI erweitert: Locale-Tests, AV1-Dekodierung, SIMD, Negativtests und MKV/AAC-Passthrough.
 - Release-Format: einzelne native Ubuntu-26.04-Binärdateien und `sha256.txt`.
 
-## [1.12.0 / PSYEX 3.0.2-B — Build 4.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases/tag/v1.12.0-psyex3.0.2-B-build.4.1) — 2026-12-24
+## [1.12.0 / PSYEX 3.0.2-B — Build 4.1](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/releases/tag/v1.12.0-psyex3.0.2-B-build.4.1) — 2026-12-24
 
 - Zielplattform auf Ubuntu 26.04 LTS (amd64) umgestellt.
 - GTK und CLI als einzelne Binärdateien mit `SHA256SUMS` veröffentlicht; kein Programmarchiv nötig.
 
-## [1.12.0 / PSYEX 3.0.2-B — Build 2.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases/tag/v1.12.0-psyex3.0.2-B-build.2.1) — 2026-12-24
+## [1.12.0 / PSYEX 3.0.2-B — Build 2.1](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/releases/tag/v1.12.0-psyex3.0.2-B-build.2.1) — 2026-12-24
 
 - HandBrake 1.12.0 mit festgelegtem PSYEX-Quellstand, Ubuntu 24.04 amd64.
 - Versionierte automatische Veröffentlichung des GUI-/CLI-Archivs mit SHA-256-Prüfsumme nach Build und Tests.

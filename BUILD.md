@@ -76,7 +76,7 @@ bash .github/scripts/preflight.sh
 
 Der Preflight startet keinen GitHub-Workflow, pusht nichts und veröffentlicht kein Release. Er setzt einen gerade aus dem aktuellen Quellstand kompilierten Kandidaten voraus. Erst nach grüner Prüfung im lokalen Entwicklungsworkflow pushen; ein Git-Ref-Update über die API kann diesen lokalen Prozess technisch umgehen. CI prüft immer die im Lauf kompilierten Dateien erneut.
 
-Der aktuell geprüfte Release in [BUILD-STATUS.md](BUILD-STATUS.md) ist der praktische Ausgangsstand für neue Änderungen. Die CI-Vergleichsreferenz bleibt bewusst separat: [Build 7.1](https://github.com/MrSepp/HandBrake-PSYEX-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.7.1); `reference.sh` lädt exakt dessen CLI und gleicht sie mit dem im Repository festgehaltenen SHA-256-Digest ab. Nicht automatisch auf Latest umstellen.
+Der aktuell geprüfte Release in [BUILD-STATUS.md](BUILD-STATUS.md) ist der praktische Ausgangsstand für neue Änderungen. Die CI-Vergleichsreferenz bleibt bewusst separat: [Build 7.1](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.7.1); `reference.sh` lädt exakt dessen CLI und gleicht sie mit dem im Repository festgehaltenen SHA-256-Digest ab. Nicht automatisch auf Latest umstellen.
 
 `tests/quality.py`:
 
