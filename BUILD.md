@@ -1,14 +1,20 @@
-# Build und Tests
+# Build, CI und Qualitätsprüfung
 
-## Quellstände
+## Quellstände und Integration
 
-Die Versionen stehen in [`versions.env`](versions.env). [`prepare.sh`](prepare.sh) lädt die HandBrake-, SVT-AV1-Essential- und cargo-c-Archive, prüft SHA-256 und den HandBrake-Commit und wendet [`essential.patch`](essential.patch) ohne Fuzz an. [`svt-alignment.patch`](svt-alignment.patch) wird als A03 im regulären HandBrake-Contrib-Build auf Essential angewendet.
+[`versions.env`](versions.env) legt HandBrake, Essential und Ubuntu fest. [`prepare.sh`](prepare.sh) lädt die gepinnten HandBrake-, Essential- und cargo-c-Archive, prüft SHA-256 sowie den HandBrake-Commit und wendet die Patches ohne Fuzz an. Essential ersetzt reguläres SVT-AV1; die Bibliothek wird statisch eingebunden, CPU-SIMD wird zur Laufzeit gewählt.
 
-Die Integration ersetzt die reguläre SVT-AV1-Bibliothek durch Essential. Die 10-Bit-Encoder-ID bleibt erhalten; die separate 8-Bit-Ausgabe entfällt. Encodername, Versionsmeldung und GTK-Konfigurationspfad werden angepasst. Die A01-Korrektur von HandBrake bleibt erhalten; A02 für reguläres SVT-AV1 entfällt, da Essential die PD0-Neighbor-Arrays selbst bindet. A03 stellt die ausgerichtete Allokation und passende Freigabe von ModeDecisionContext sicher. Ungültige Encoderoptionen führen zum Abbruch. [`hdr-metadata.patch`](hdr-metadata.patch) ergänzt fehlende Container-Farbinformationen feldweise aus dem decodierten Bitstream und verwendet beim SVT-Parameterparsing eine lokale C-Zahlen-Locale im Encoder-Thread.
+| Patch | Zweck |
+| --- | --- |
+| [`essential.patch`](essential.patch) | Essential-Integration, Encoder-ID `svt_av1_10bit`, 10-Bit-Ausgabe, Versionsmeldung und eigener GTK-Konfigurationspfad; inkompatible Encoderoptionen werden abgelehnt. HandBrakes A01 bleibt, A02 entfällt, da Essential die PD0-Neighbor-Arrays selbst bindet. |
+| [`svt-alignment.patch`](svt-alignment.patch) | A03: ausgerichtete Allokation und passende Freigabe des ModeDecisionContext. |
+| [`hdr-metadata.patch`](hdr-metadata.patch) | Fehlende Container-CICP-Werte feldweise aus dem decodierten Bitstream übernehmen; C-Zahlen-Locale auf die SVT-Parameterverarbeitung im Encoder-Thread begrenzen. |
+
+Die SVT-Parserlogik selbst bleibt unverändert. GTK, QSV und libdovi müssen bei der Konfiguration erkannt werden; NVENC/NVDEC und LTO sind deaktiviert. Optimierte SVT-Symbole bleiben für Absturzdiagnosen erhalten. Es gibt keine CPU-spezifische Mindestanforderung an AVX-512.
 
 ## Lokaler Build
 
-Ubuntu 26.04 LTS, amd64; aktuelles Rust Stable mit Cargo sowie Internetzugriff. Als normaler Benutzer ausführen (nur die Paketinstallation benötigt Root):
+Voraussetzungen: Ubuntu 26.04 LTS (amd64), Internetzugriff, Rust Stable mit Cargo. Im Repository-Stammverzeichnis als normaler Benutzer ausführen (nur Paketinstallation und Locale-Erzeugung benötigen Root):
 
 ```bash
 sudo apt-get update
@@ -18,100 +24,135 @@ rustc --version && cargo --version
 JOBS=4 bash build.sh
 ```
 
-Der Build arbeitet in einem temporären Verzeichnis (`TMPDIR` optional). `JOBS` ist auf sechs begrenzt. Ausgabe nach bestandenen Tests: `dist/ghb`, `dist/HandBrakeCLI`. Ein bereits vorhandenes `dist/` zuerst umbenennen. Bei Bedarf können geprüfte Quellarchive über `ARCHIVES` (absoluter Verzeichnispfad) bereitgestellt werden.
+Nach den lokalen Tests liegen `dist/ghb` und `dist/HandBrakeCLI` vor. Vorhandenes `dist/` zuerst umbenennen. `JOBS` begrenzt die Build-Parallelität (maximal sechs), nicht die Encoding-Threads. Der Build erfolgt in einem temporären Verzeichnis (`TMPDIR` optional). `ARCHIVES` kann auf ein absolutes Verzeichnis mit geprüften Quellarchiven zeigen.
 
-GTK, Intel QSV und libdovi müssen bei der Konfiguration erkannt werden. NVENC/NVDEC werden deaktiviert. Essential wird statisch eingebunden und wählt CPU-SIMD zur Laufzeit. Die Anwendungen sind ansonsten dynamisch gelinkt. Optionaler ccache nutzt Inhaltsprüfung des Compilers; CI-Cache-Schlüssel berücksichtigen Toolchain, Systempakete und Patchstände. Bei gleichen Build-Werkzeugen kann ccache frühere Objekte wiederverwenden, prüft aber Quellen und Flags. Rust-Crate-Archive werden ohne Zugangsdaten oder kompilierte Targets zwischengespeichert. Festgelegte Hauptquellarchive gewährleisten nachvollziehbare Quellstände, nicht zwingend byteidentische Builds (Systempakete, Rust und transitive Abhängigkeiten können variieren).
+ccache ist optional. Der CI-Cache berücksichtigt Toolchain, Systempakete und Patchstände; Compilerinhalte, Quellen und Flags werden berücksichtigt. Rust-Crate-Archive werden ohne Zugangsdaten oder kompilierte Targets gecacht. Gepinnte Hauptquellen gewährleisten nachvollziehbare Quellstände, aber nicht zwingend byteidentische Builds mit anderen Toolchains, Systempaketen oder transitiven Abhängigkeiten.
 
 ## Laufzeitabhängigkeiten
 
-Der Zielrechner benötigt passende Ubuntu-26.04-Bibliotheken. Bei fehlenden Bibliotheken zunächst im Download- bzw. Installationsordner prüfen:
+Native Ubuntu-26.04-Bibliotheken sind Voraussetzung. Im Download-Ordner fehlende Bibliotheken prüfen, jeweils mit dem tatsächlichen Dateinamen:
 
 ```bash
 ldd ./ghb
 ldd ./HandBrakeCLI
 ```
 
-Bei versionierten Dateien die tatsächlichen Dateinamen verwenden. Die CI gibt die vollständige dynamische Abhängigkeitsliste aus. Die in [`runtime-dependencies.txt`](runtime-dependencies.txt) geführten Laufzeitpakete werden im Ubuntu-26.04-Testcontainer vor den Testwerkzeugen installiert:
+Die Liste [`runtime-dependencies.txt`](runtime-dependencies.txt) enthält die im sauberen Ubuntu-Testcontainer installierten Laufzeitpakete. Aus dem Repository-Stamm installierbar:
 
 ```bash
 sudo apt-get update
 xargs sudo apt-get install -y --no-install-recommends < runtime-dependencies.txt
 ```
 
-Keine Zusage für andere Distributionen oder Ubuntu-Versionen. Flatpak-Abhängigkeiten stehen nativen Programmen nicht automatisch zur Verfügung. Desktop-Integration und separate Übersetzungsdateien sind nicht Bestandteil der Release-Assets.
+Andere Distributionen oder Ubuntu-Versionen sind nicht validiert. Flatpak-Abhängigkeiten stehen nativen Programmen nicht automatisch zur Verfügung. Desktop-Integration und separate Übersetzungsdateien sind nicht Bestandteil der Release-Assets.
 
 ## CI und Veröffentlichungen
 
-[Ubuntu-Workflow](.github/workflows/ubuntu.yml): ausschließlich manueller Start per `workflow_dispatch` (Actions → HandBrake Essential Ubuntu → Run workflow). Pushes auf `main` und Pull Requests lösen keinen Build aus. Die optionale Eingabe `release_build` benennt den Release unabhängig von der GitHub-Laufnummer (z. B. `8.0`); leer bedeutet Lauf.Versuch. Für Vorabprüfungen von 8.0: Branch `candidate/8.0`, `release_build=8.0-beta.1` (für jeden neuen Kandidaten fortlaufend), `publish=false`. Beta-Kandidaten erzeugen keine öffentlichen Releases oder Release-Tags. Erst nach bestandener unabhängiger Validierung darf ein Kandidatencommit auf `main` übernommen und mit `release_build=8.0` veröffentlicht werden. Der stabile Tag entsteht erst nach grünen Gates.
+Der [Ubuntu-Workflow](.github/workflows/ubuntu.yml) startet ausschließlich manuell über *Actions → HandBrake Essential Ubuntu → Run workflow*. Kein binärer Build bei Push, Pull Request oder Dokumentationsänderungen.
 
-Nur ein erfolgreicher manueller Build auf `main` mit aktivierter Option `publish` kann einen Release veröffentlichen; `publish=false` führt alle Prüfungen ohne Veröffentlichung aus.
+| Eingabe | Stabiler Release | Beta-Kandidat |
+| --- | --- | --- |
+| Branch | `main` | `candidate/<Version>` |
+| `release_build` | z. B. `8.0` | z. B. `8.0-beta.1`, danach `8.0-beta.2` |
+| `publish` | `true` | `false` |
 
-Direkt nach der Kompilierung prüft `post-compile.sh` ELF-Architektur, dynamische Auflösung, unbeabsichtigte SVT-Abhängigkeiten, RPATH/RUNPATH und ausführbaren Stack. Erst anschließend wird der private Kandidat mit SHA-256 erzeugt. Der separate Validate-Job prüft die unveränderten Binärdateien im offiziellen Ubuntu-26.04-Container (verwendeter Image-Digest im CI-Log), zunächst nur mit Laufzeitpaketen und danach mit Testwerkzeugen. Fehlende Bibliotheken werden vor der Installation von Entwicklungs- oder Testpaketen erkannt. Ein Validierungsfehler erzeugt keinen Release; Kandidat und Diagnosen werden zeitlich begrenzt als private CI-Artefakte aufbewahrt.
+Stabile Tags: `v<HandBrake>-essential<Encoder>-build.<Build>.<Revision>`. Eine leere `release_build`-Eingabe entspricht auf `main` dem GitHub-Lauf und -Versuch. Die CI-Laufnummer ist unabhängig von der expliziten Build-Version. Beta-Läufe erzeugen nur private CI-Artefakte, keine Release-Tags. Erst nach vollständiger Validierung den exakt geprüften Kandidatencommit auf `main` übernehmen und den stabilen Workflow manuell starten. `publish=false` auf `main` führt alle Prüfungen ohne Veröffentlichung aus.
 
-[`test.sh`](test.sh) fordert:
+### Ablauf und Freigabe
 
-- x86-64-ELF, ausführbare Dateien, vollständige dynamische Auflösung und statische SVT-Verlinkung; GLIBC-Anforderung höchstens 2.43, keine RPATH/RUNPATH-Einträge oder AVX-512-ISA-Mindestanforderung;
-- GTK-Hilfe und sichtbares Fenster unter Xvfb, CLI-Version, Essential-Versions- und SIMD-Meldung;
-- vollständige 10-Bit-AV1-Encodes/Decodes aus 8- und 10-Bit-Eingaben unter C- und deutscher Locale, jeweils automatische SIMD-Erkennung und AVX2;
-- gültige Dezimaloption unter C- und deutscher Locale sowie Ablehnung inkompatibler Optionen;
-- Film-Grain-Signalisierung, HDR10-Farbraum, Transferfunktion, Primärfarben und numerische statische HDR-Metadaten unter beiden Locales;
-- MKV mit 1920 × 1022, VFR-Zeitstempeln, RF 30, Preset 4, AAC-Passthrough (Paketinhalt) und vollständiger Dekodierung.
+| Phase | Prüfung / Ergebnis |
+| --- | --- |
+| Build | Gepinnte Quellen, Offline-Regressionstests, Kompilierung beider Programme, unmittelbare ELF-/ABI-Prüfung, Erstellung und Prüfung des zugehörigen Quellpakets. |
+| Validate | Exakter Kandidat und Prüfsummen; unabhängiger Ubuntu-26.04-Container. Zunächst Laufzeitpakete, anschließend Testwerkzeuge, feste Qualitätsreferenzen und komplette Runtime-/Encoder-Prüfung. |
+| Publish | Nur auf `main` mit `publish=true` nach erfolgreichem Validate. Exakten Quelltag anlegen/prüfen, Release-Entwurf erstellen, drei Programm-Assets und Quellarchiv hochladen, Namen und Bytes prüfen und erst dann veröffentlichen. Anschließend erneute Tag-/Asset-Prüfung. |
+| Dokumentation | Separater Workflow erfasst den tatsächlichen abgeschlossenen Main-Lauf, einschließlich Fehlschlägen; kein Rebuild. |
 
-Der numerische SVT-Parser selbst bleibt unverändert. HandBrake begrenzt die C-Zahlen-Locale auf die SVT-Parameterverarbeitung. Der deutsche CLI-Test aktiviert `setlocale` nur im Testprozess. Bei einem Signalabsturz wird der betroffene Test unter GDB zu Diagnosezwecken wiederholt; optimierte SVT-Symbole bleiben erhalten. Zusätzlich: HLG (Container und decodierte Frames), zwei AAC-Passthrough-Spuren inklusive Paketinhalt, eingebettete SRT-Untertitel, 20 Sekunden 720p (480 Frames) und ein Negativtest mit ungültiger Mediendatei. Nicht abgedeckt: interaktive Bedienung, QSV auf realer Hardware, HDR10+- und Dolby-Vision-Dynamikmetadaten, vollständige Untertitel-/Audioformatmatrix und stundenlange Stabilität.
+Der Validate-Job verwendet einen eigenen Runner und den offiziellen Ubuntu-26.04-Container; der konkrete Image-Digest steht im Log. Ein fehlgeschlagenes Gate erzeugt keinen Release. Kandidaten werden 7, Diagnosen 14 Tage als private Actions-Artefakte aufbewahrt. Bestehende veröffentlichte Assets und Tags werden nicht überschrieben; ein älterer erneut ausgeführter Lauf darf keinen neueren Release als Latest verdrängen.
 
-Vor der Kompilierung (bei aktiviertem Publish) und erneut unmittelbar vor der Veröffentlichung prüft der Workflow den Ziel-Commit und den Baum `.github/workflows/` gegen den aktuellen Main-Stand. Bei abweichenden Workflow-Dateien kann der normale GitHub-Actions-Token einen neuen Tag für den älteren Commit verweigern (HTTP 403). Builds deshalb ausschließlich per manuellem Dispatch starten, nicht durch temporäre Push-Trigger; laufende Workflow-Dateien nicht verändern. Ein vorhandener, exakt passender Lightweight-Tag ist zulässig; fremde oder abweichende Tags werden nie verschoben.
+### Release-Berechtigungen und Wiederherstellung
 
-Der Publish-Job prüft die getesteten Dateien, erstellt **erst nach erfolgreicher Validierung** den exakten Lightweight-Tag, kontrolliert dessen Commit und erstellt den Entwurf mit `gh release create --verify-tag` ohne implizites `target_commitish`. Er lädt die drei Programm-Assets und das separat verifizierte Quellcodepaket hoch, verifiziert deren exakte Namen und Bytes und veröffentlicht den Entwurf erst dann. Danach werden Tag und Assets nochmals geprüft. Veröffentlichte Assets werden nicht ersetzt; ein älterer erneut ausgeführter Lauf darf einen neueren Release nicht als „Latest“ verdrängen.
+Vor dem Kompilieren bei `publish=true` und erneut vor dem Publish wird der Zieltag bzw. der Workflow-Baum mit `main` verglichen. Abweichende Workflow-Dateien können die Tag-Erstellung durch den regulären Actions-Token mit HTTP 403 blockieren. Laufende Workflow-Dateien deshalb nicht verändern. Tags werden erst nach erfolgreicher Validierung exakt auf den geprüften Commit gesetzt; bestehende abweichende Tags blockieren die Freigabe. Der Entwurf nutzt `gh release create --verify-tag`, ohne implizites `target_commitish`.
 
-Der separate manuelle Workflow [Release permission preflight](.github/workflows/release-preflight.yml) führt die Offline-Regressionstests aus und prüft dann den echten GitHub-Actions-Token mit einem eindeutig benannten temporären Tag, einem unveröffentlichten Entwurf und einer kleinen Prüffile. Er vergleicht den Download bytegenau, entfernt die eigens erzeugten Testobjekte und kontrolliert, dass »Latest« unverändert ist. Er kompiliert und veröffentlicht nichts. Bei einem blockierten Release mit bereits verifizierten Artefakten darf ein Repository-Berechtigter den exakt geprüften Commit-Tag anlegen und ausschließlich den fehlgeschlagenen Publish-Job erneut starten; keinesfalls auf den neuesten Main-Commit umtaggen oder QA umgehen.
+[Release permission preflight](.github/workflows/release-preflight.yml) prüft manuell die Tag-/Entwurfsberechtigung des echten Actions-Tokens, Upload und bytegenauen Rückdownload. Er entfernt die eindeutig benannten eigenen Testobjekte und kontrolliert, dass Latest unverändert ist. Er kompiliert und publiziert nichts.
 
+Bei einem Berechtigungsfehler mit bereits verifizierten Artefakten darf ein Repository-Berechtigter den Tag exakt auf den geprüften Commit setzen und ausschließlich den fehlgeschlagenen Publish-Job erneut ausführen. Niemals auf einen neueren Commit umtaggen oder Prüfungen umgehen. Details früherer Vorfälle: [CHANGELOG.md](CHANGELOG.md).
 
-## Qualitäts-Gate und lokale Freigabe vor einem künftigen Push
+## Lokale Vorprüfung
 
-Für Änderungen an Encoder/Build-Logik zunächst einen frischen Kandidaten kompilieren und denselben unabhängigen Runtime-Gate wie CI ausführen. Voraussetzung: Ubuntu 26.04 amd64, Build-Abhängigkeiten, Docker und authentifiziertes GitHub CLI mit Leserecht für das Repository.
+Für Änderungen an Encoder/Build-Logik zuerst einen frischen Kandidaten aus dem aktuellen Quellstand kompilieren und denselben unabhängigen Runtime-Gate wie CI ausführen. Voraussetzungen: Ubuntu 26.04 amd64, Build-Abhängigkeiten, Docker und authentifiziertes GitHub CLI mit Leserecht für das Repository.
 
 ```bash
-# Erst nach Freigabe zum Kompilieren. Vorhandene candidate/ und diagnostics/ vorher archivieren.
+# Vorhandene candidate/ und diagnostics/ zuerst archivieren.
 bash build.sh --compile-only
 bash .github/scripts/preflight.sh
 ```
 
-Der Preflight startet keinen GitHub-Workflow, pusht nichts und veröffentlicht kein Release. Er setzt einen gerade aus dem aktuellen Quellstand kompilierten Kandidaten voraus. Erst nach grüner Prüfung im lokalen Entwicklungsworkflow pushen; ein Git-Ref-Update über die API kann diesen lokalen Prozess technisch umgehen. CI prüft immer die im Lauf kompilierten Dateien erneut.
+Der Preflight pusht nichts, startet keinen GitHub-Workflow und veröffentlicht nichts. Er prüft die Binärdateien, SHA-256, das Quellarchiv und den sauberen Runtime-Container. Vor einem Main-Push müssen diese Prüfungen erfolgreich sein; CI prüft die im jeweiligen Lauf kompilierten Dateien erneut. Wenn eine isolierte lokale Kompilierung nicht möglich ist, einen separaten Beta-Branch mit `publish=false` verwenden. Offline-Tests ohne Kompilierung stehen in [CONTRIBUTING.md](CONTRIBUTING.md#vorprüfung).
 
-Der aktuell geprüfte Release in [BUILD-STATUS.md](BUILD-STATUS.md) ist der praktische Ausgangsstand für neue Änderungen. Die CI-Vergleichsreferenz bleibt bewusst separat: [Build 7.1](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.7.1); `reference.sh` lädt exakt dessen CLI und gleicht sie mit dem im Repository festgehaltenen SHA-256-Digest ab. Nicht automatisch auf Latest umstellen.
+## Qualitäts-Gate und lokale Freigabe vor einem künftigen Push
 
-`tests/quality.py`:
+### Funktions- und Laufzeitprüfung
 
-- Verlustfreie synthetische Testsequenzen: Bewegung, reproduzierbares Rauschen/Textur und dunkler 10-Bit-Farbverlauf. Je 120 Frames, 640 × 360, 24 fps.
-- Preset 4, Tune VQ, Film-Grain-Synthese aus, RF 26/30/34, LP automatisch. Referenz und Kandidat kodieren dieselben Eingaben; Ausgabegröße wird aus Videopaket-Bytes bestimmt.
-- Decoder-Kreuzprüfung (libdav1d und libaom-av1): pixelidentische dekodierte Frame-Hashes bei Film Grain aus, korrekte Frameanzahl und 10-Bit-Geometrie.
-- Qualitätsvergleich pro Clip auf der Referenzgröße RF 30 über Interpolation in logarithmischen Videopaketgrößen. Ist diese Größe nicht im Kandidatenbereich, blockiert der Test eine ungeprüfte Extrapolation.
-- Anfängliche Regressionstoleranzen: SSIM-Mittelwert 0,010; SSIM des unteren 5%-Quantils 0,025; mittlerer PSNR 1,0 dB. Größere Verluste oder fehlende Messungen blockieren eine Veröffentlichung. Dies sind noch nicht kalibrierte Alarmgrenzen, keine Garantie wahrnehmungsgleicher Qualität.
-- MP4-Encodes mit LP 1 und 6, Decoder- und Metrikprüfung. Dokumentation der tatsächlichen Laufzeit, CPU-Zeit und maximalen RSS pro Encode. Shared-CI-Messungen sind nicht als harte Performance-Schwelle oder Energiemessung geeignet.
-- `quality-report.json`, Einzelbildmetriken, Encoder-Logs und Toolchain-/ABI-Diagnosen bleiben bei Erfolg wie Fehlschlag für 14 Tage als private Artefakte verfügbar. Die Frameprotokolle werden dateisystemübergreifend in das Diagnose-Bindmount kopiert (Regressionstest auf zwei getrennten Dateisystemen); ein Kopierfehler blockiert weiterhin die Veröffentlichung.
+[`test.sh`](test.sh), [`post-compile.sh`](.github/scripts/post-compile.sh) und [`runtime.sh`](.github/scripts/runtime.sh) prüfen:
 
-Als zusätzlicher 8.0-Gate: synthetische 1080p-SDR-Sequenz, RF 30/32/33/34, Preset 4, VQ, LP 6; überprüfte Referenz ist Build 7.3. SSIM/PSNR auf der Videopaketgröße der RF32-Referenz blockieren Regressionen, XPSNR (Luma, Einzelbildmittel) wird zunächst diagnostisch erfasst. Die vorhandenen 7.1-Gates bleiben unverändert. VMAF, CPU-Effizienz, LTO/PGO, Langzeittests und andere experimentelle Änderungen sind nicht Bestandteil dieses Kandidaten: erst belastbare Messungen rechtfertigen eine Integration. Encoderparameter, Presets und Compilerflags bleiben unverändert.
+| Bereich | Umfang |
+| --- | --- |
+| Binärdateien | x86-64 ELF, ausführbarer Dateimodus, vollständige dynamische Auflösung, statische SVT-Verlinkung, GLIBC-Anforderung höchstens 2.43, kein RPATH/RUNPATH, kein ausführbarer Stack oder AVX-512-ISA-Minimum. |
+| Start | GTK-Hilfe und sichtbares Fenster unter Xvfb, CLI-Version, Encoder-Version und SIMD-Meldung. |
+| AV1 | 10-Bit-Encodes/Decodes aus 8- und 10-Bit-Quellen; automatische SIMD-Erkennung sowie AVX2, C- und deutsche Locale, gültige Dezimaloption und inkompatible Optionen als Negativtests. |
+| Farbe | Film-Grain-Signalisierung, HDR10-Farbraum, Transferfunktion, Primärfarben und numerische statische HDR-Metadaten unter beiden Locales; HLG in Container und decodierten Frames. |
+| Container, Audio, Untertitel | MKV 1920 × 1022, VFR-Zeitstempel, RF 30, Preset 4, AAC-Passthrough samt Paketinhalt; MP4, zwei AAC-Spuren, SRT-Untertitel, vollständige Dekodierung. |
+| Stabilität | 20 Sekunden 720p (480 Frames), ungültige Mediendatei als Negativtest; GDB-Diagnose bei Signalabsturz. |
 
+Grenzen: kein interaktiver GUI- oder realer QSV-Hardwaretest, keine vollständige HDR10+/Dolby-Vision-Dynamikmetadaten- oder Audio-/Untertitelmatrix, kein stundenlanger Stabilitäts- oder Energietest.
+
+### Vergleichbare Qualitätsmessung
+
+[`tests/quality.py`](tests/quality.py) vergleicht Kandidaten mit zwei fest gepinnten, per SHA-256 geprüften CLI-Referenzen ([`reference.sh`](.github/scripts/reference.sh)). Der zuletzt veröffentlichte Release ist der praktische Ausgangsstand; er ersetzt die Testreferenzen nicht automatisch.
+
+| Test | Referenz | Parameter |
+| --- | --- | --- |
+| Regressionsmatrix | [Build 7.1](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.7.1) | Drei verlustfreie synthetische Clips (Bewegung, Textur/Rauschen, dunkler 10-Bit-Verlauf), jeweils 120 Frames, 640 × 360, 24 fps; RF 26/30/34, Preset 4, VQ, LP automatisch, Film Grain aus. |
+| 1080p-SDR (seit 8.0) | [Build 7.3](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.7.3) | Synthetischer 1080p-Clip, RF 30/32/33/34, Preset 4, VQ, LP 6; XPSNR-Luma-Mittel und unteres 5%-Quantil zusätzlich diagnostisch. |
+| Decode und LP | Kandidat | MP4 mit LP 1 und 6, libdav1d/libaom-av1, 10-Bit-Geometrie, Framezahl und pixelidentische dekodierte Frame-Hashes bei Film Grain aus. |
+
+Die Vergleichsgröße sind Videopaket-Bytes, nicht die Container-Gesamtgröße. Die Kandidatenqualität wird jeweils bei der Videogröße der Referenz (RF 30 bzw. RF 32) über Interpolation in logarithmischen Videopaketgrößen verglichen. Extrapolation außerhalb des Kandidatenbereichs wird abgelehnt. Fehlende Messwerte oder zu große Qualitätsverluste blockieren die Freigabe.
+
+| Harte Regressionstoleranz | Maximaler Verlust |
+| --- | ---: |
+| SSIM-Mittel | 0,010 |
+| SSIM, unteres 5%-Quantil | 0,025 |
+| PSNR-Mittel | 1,0 dB |
+
+Das sind Alarmgrenzen, keine Garantie wahrnehmungsgleicher Qualität. XPSNR ergänzt die Diagnose, ist noch kein hartes Gate. Laufzeit, CPU-Zeit und maximaler RSS werden erfasst; gemeinsam genutzte CI-Runner sind keine belastbare Performance- oder Energiereferenz. `quality-report.json`, Einzelbildmetriken, Encoder-Logs, Toolchain- und ABI-Diagnosen liegen für 14 Tage in den Actions-Artefakten. Frameprotokolle werden in das Diagnose-Bindmount kopiert, auch über Dateisystemgrenzen hinweg; Kopierfehler blockieren den Release.
+
+### Build 8.0: gemessene Regressionsergebnisse
+
+Der isolierte [Beta-Lauf 8.0-beta.1](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/actions/runs/51941921048) und der [stabile Lauf 8.0](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/actions/runs/51974424219) bestanden die Prüfungen. Der stabile Lauf zeigte für die synthetische 1080p-Sequenz folgende Werte; 7.3 und 8.0 lieferten bei jedem der vier RF-Werte dieselben gemessenen Videopaketgrößen und Qualitätswerte:
+
+| RF | Videopaket-Bytes | SSIM-Mittel | PSNR-Mittel (dB) | XPSNR-Luma (dB) |
+| ---: | ---: | ---: | ---: | ---: |
+| 30 | 3.951.530 | 0,960579 | 42,628 | 32,989 |
+| 32 | 3.595.060 | 0,960335 | 42,346 | 32,962 |
+| 33 | 3.384.951 | 0,960163 | 42,123 | 32,946 |
+| 34 | 3.300.119 | 0,960124 | 42,048 | 32,942 |
+
+Bei RF 32: Verhältnis der Videopaketgrößen 1,0; SSIM-Mittel, SSIM-p05, PSNR-Mittel und XPSNR-Mittel jeweils ohne Abweichung. Keine Encoder-, Preset- oder Compilerflag-Änderung. Aus diesem Test allein folgt kein allgemeiner Kompressions- oder Geschwindigkeitsgewinn gegenüber 7.3.
 
 ## Praxischeck: RF 32 / LP 6
 
-Ein Vergleich derselben 1080p-SDR-Quelle mit Build 7.3, Preset 4, VQ, `keyint=250:film-grain=0:lp=6` ergab bei RF 32 rund 12,6 % weniger Dateigröße als bei RF 30. Im Vergleich zum früheren PSYEX-Encode lag das mittlere SSIM leicht höher und der gepoolte PSNR praktisch gleichauf, bei rund 25 % größerer Gesamtdatei. RF 34 war kleiner, verfehlte aber diese Referenzwerte knapp. RF 32 benötigte 26:36 Minuten für rund 20:28 Minuten Quellmaterial (19,31 fps); die frühere PSYEX-Laufzeit lag laut manueller Zeitangabe über einer Stunde.
+Ein manueller 1080p-SDR-Vergleich (Build 7.3, Preset 4, VQ, `keyint=250:film-grain=0:lp=6`) ergab etwa 12,6 % weniger Gesamtdateigröße bei RF 32 gegenüber RF 30. Gegenüber dem früheren PSYEX-Encode lag das mittlere SSIM leicht höher und der gepoolte PSNR praktisch gleichauf, bei etwa 25 % größerer Gesamtdatei. RF 34 war kleiner, verfehlte diese Referenzwerte aber knapp. RF 32 benötigte 26:36 Minuten für rund 20:28 Minuten Quellmaterial (19,31 fps); die frühere PSYEX-Laufzeit lag laut manueller Zeitangabe über einer Stunde.
 
-Ein separater 15-minütiger CPU-Check zeigte mit `lp=6` rund 92 % CPU-Zeit für HandBrake auf einem 16-Thread-Hybridsystem. Die Takt- und Stromsparrichtlinie beeinflusst die Laufzeit; ein direkter Leistungsvergleich mit LP 5 und vergleichbare Energiemessungen fehlen. Deshalb ist LP 6 ein erprobter Ausgangspunkt, kein Beweis optimaler Energieeffizienz.
+Ein separater 15-minütiger CPU-Check ergab rund 92 % CPU-Zeit für HandBrake auf einem 16-Thread-Hybridsystem mit `lp=6`. Ein direkter LP-5-Vergleich und vergleichbare Energiemessungen fehlen. Takt und Stromsparrichtlinie beeinflussen die Laufzeit. LP 6 ist daher ein erprobter Ausgangspunkt, kein Nachweis optimaler Energieeffizienz.
 
-Die Zahlen beschreiben einen einzelnen SDR-Praxisvergleich, keine allgemeine Rate-Distortion-Kurve. Weder bei identischem Videopayload noch mit visueller A/B-Prüfung oder VMAF wurde eine generelle Überlegenheit gegenüber PSYEX nachgewiesen. Die [CI-Qualitätsgates](#qualitäts-gate-und-lokale-freigabe-vor-einem-künftigen-push) bleiben vom Praxischeck unabhängig. Kein Wechsel der im Encoder festgelegten Defaults.
+Diese Einzelmessungen sind keine veröffentlichbare, reproduzierbare Benchmark-Suite und nicht mit den synthetischen CI-Tests gleichzusetzen. Ohne Größenanpassung des Videopayloads, visuelle A/B-Prüfung oder weitere Referenzmetriken ist keine generelle Überlegenheit gegenüber PSYEX belegt. RF 32 ist kein erzwungener Encoder-Default. VMAF, PGO/LTO, CPU-Scheduling-Experimente und Langzeittests bleiben ohne belastbare Vergleichsdaten außerhalb der Freigabelogik.
 
 ## Quellcodebereitstellung
 
-Für alle vier veröffentlichten Builds ist der geprüfte Quellcode inklusive Build-Rezepten in [SOURCE.md](SOURCE.md) verlinkt. Ab 8.0 prüft `source-bundle.py` die beim Build tatsächlich genutzten Distfiles gegen `docs/source-inputs.json`, den libdovi-Lock und alle darin gepinnten Registry-Crates. Das Quellpaket enthält den exakten (metadatenfreien) Git-Archivstand und ist mit den beiden kompilierten Binärhashes verknüpft. Es wird vor und nach dem Runtime-Gate verifiziert und separat in den Release-Entwurf hochgeladen; eine fehlende oder veränderte Quelle blockiert den Release. Bei Upstream-Änderungen die Pins nach Prüfung aktualisieren. Keine neuen Programm-Assets oder Benchmarks allein für die Dokumentationspflege.
+[Details und Download](SOURCE.md). Ab 8.0 erstellt [`source-bundle.py`](.github/scripts/source-bundle.py) aus den tatsächlich verwendeten Distfiles, dem libdovi-Lockfile, den Registry-Crates und dem exakten Git-Quellstand ein zu beiden Binärhashes passendes Quellarchiv. Quellen werden vor und nach dem unabhängigen Validate-Job und beim Publish überprüft. Die Pins in [`docs/source-inputs.json`](docs/source-inputs.json) nur bei verifizierten Upstream-Änderungen anpassen.
 
 ## Automatische Dokumentationspflege
 
-Der separate [Dokumentationsworkflow](.github/workflows/build-documentation.yml) startet nach jedem abgeschlossenen HandBrake-Build von `main`, unabhängig vom Erfolg. Er liest ausschließlich GitHub-Lauf-, Job- und Release-Metadaten, führt keine Kandidaten oder heruntergeladenen Artefakte aus und aktualisiert:
+Der [Dokumentationsworkflow](.github/workflows/build-documentation.yml) läuft nach jedem abgeschlossenen Main-Build, auch bei Fehlern. Er liest GitHub-Metadaten, führt keine Build-Artefakte aus und aktualisiert ausschließlich die verwalteten Abschnitte von README und CHANGELOG, die vollständig generierte BUILD-STATUS.md und `docs/build-history.json`.
 
-- `README.md`: aktueller geprüfter Release als Ausgangsstand (oder ausdrücklich unverifizierter Latest) und letzter dokumentierter CI-Lauf.
-- `CHANGELOG.md`: geprüfter Release als Ausgangsstand und persistente, nach Lauf/Versuch deduplizierte Build-Historie.
-- [BUILD-STATUS.md](BUILD-STATUS.md): Prüfstatus pro Job, Fehlerstufen, Release-Assets, Digests und Links.
-- `docs/build-history.json`: maschinenlesbare Build-Historie.
-
-Ein Release wird nur als vollständig CI-verifiziert ausgewiesen, wenn Build, Validate und Publish mit Erfolg abgeschlossen und die veröffentlichten Assets eindeutig dem Lauf und Quellstand zugeordnet wurden. Ein fehlgeschlagener oder reiner Prüflauf wird nicht als erfolgreicher Release ausgegeben. Die drei Programm-Assets werden weiterhin exakt geprüft; das separat dokumentierte Quellcodepaket wird über Namen, Größe und SHA-256 identifiziert (siehe [SOURCE.md](SOURCE.md)). Der Dokumentationsworkflow pusht nur die genannten Dokumentationsdateien; dadurch startet kein neuer HandBrake-Build. Bei einem Fehler in der Dokumentationspflege den Workflow manuell mit der abgeschlossenen Run-ID und optional der Attempt-Nummer starten.
+Release und CI-Lauf werden getrennt ausgewiesen. Verifiziert heißt: erfolgreicher Build, Validate und Publish mit dem exakten Quelltag und eindeutig zugeordneten geprüften Assets; manuelle Wiederherstellungen werden gesondert bezeichnet. Bei Fehler der Dokumentationspflege den Workflow mit `run_id` und optional `attempt` für den abgeschlossenen Main-Lauf manuell starten. Beta-Läufe sind bewusst nicht Teil der automatisch generierten Main-Historie; sie bleiben in Actions nachvollziehbar und werden im Changelog bei relevanten Änderungen verlinkt.

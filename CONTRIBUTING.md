@@ -1,16 +1,25 @@
-# Contributing
+# Mitwirken
 
-Small, reviewable patches against `main` are welcome. Explain the problem, the affected version, what changed and how it was tested. Keep version pins, hashes, patch contents and the changelog in sync. Encoder defaults are not changed on a hunch.
+Änderungen klein und nachvollziehbar halten. Problem, betroffene Version, Änderung und Testnachweis gehören in einen Pull Request. Encoder-Defaults, Compilerflags und Qualitätsschwellen nur bei belegtem Nutzen ändern. Versions-Pins, Prüfsummen und Patches gemeinsam pflegen.
 
-Before submitting:
+## Vorprüfung
 
-```sh
-for script in prepare.sh build.sh test.sh; do bash -n "$script" || exit; done
-python3 tests/release_ref.py
+Im Repository-Stammverzeichnis:
+
+```bash
+for script in build.sh prepare.sh test.sh .github/scripts/*.sh; do
+    bash -n "$script" || exit
+done
 python3 tests/quality.py --self-test
+python3 tests/release_ref.py
+python3 tests/source_bundle.py
 python3 .github/scripts/sync-build-docs.py --self-test
 ```
 
-See [BUILD.md](BUILD.md) for compile/runtime validation and the release gates. Use synthetic or otherwise lawfully redistributable test data; share minimal, sanitized logs rather than private media or machine paths. Builds and releases are manually dispatched by the maintainer; a documentation or PR change does not dispatch a new binary build.
+Für Änderungen an Encoder, Build oder Laufzeitabhängigkeiten zusätzlich einen Kandidaten kompilieren und die unabhängigen Runtime-Tests nach [BUILD.md](BUILD.md#lokale-vorprüfung) ausführen. Erst nach bestandener Prüfung in `main` übernehmen. Keine automatische Veröffentlichung aus Pull Requests oder Pushes.
 
-Contributions to this repository are GPL-2.0-only; retain upstream notices and observe the dependencies' respective licenses. See [COPYING](COPYING) and [SOURCE.md](SOURCE.md).
+Benutze synthetische oder nachweislich für den Zweck freigegebene Testdaten. Logs auf das notwendige Minimum reduzieren und personenbezogene Pfade, Zugangsdaten oder private Medien entfernen.
+
+## Lizenz
+
+Beiträge: GPL-2.0-only. Upstream-Hinweise und die Lizenzen eingebundener Komponenten bleiben erhalten; [COPYING](COPYING) · [SOURCE.md](SOURCE.md).

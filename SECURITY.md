@@ -1,7 +1,12 @@
-# Security policy
+# Sicherheitsrichtlinie
 
-The supported baseline is the latest validated Essential release, currently Build 7.3. Historical PSYEX builds remain available for reference; they are not maintained as security branches.
+Unterstützt wird der jeweils letzte validierte Essential-Release laut [Build-Status](BUILD-STATUS.md). Historische PSYEX- und Essential-Builds dienen der Nachvollziehbarkeit und erhalten keine separaten Sicherheitsupdates.
 
-Please report suspected vulnerabilities privately through GitHub (private vulnerability reporting, if available, or a private contact with the maintainer). Include the affected build, a minimal reproducer and the relevant error output. Do not post tokens, personal paths or private media in an issue. For upstream issues, contact the affected upstream project as well.
+## Sicherheitslücken melden
 
-This is an unofficial build project, not the HandBrake security team. No response-time or security-support SLA is implied.
+- Private Meldung über GitHub, sofern verfügbar, oder direkt an den Maintainer.
+- Betroffene Build-Version, reproduzierbarer Fehler und relevante bereinigte Logs angeben.
+- Keine Zugangsdaten, privaten Medien oder persönlichen Pfade in Issues und Logs veröffentlichen.
+- Fehler in einer Upstream-Komponente auch an das zuständige Upstream-Projekt melden.
+
+Inoffizielles Build-Projekt; kein offizieller HandBrake-Support und keine garantierten Reaktionszeiten.

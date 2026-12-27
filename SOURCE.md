@@ -1,14 +1,26 @@
-# Corresponding source
+# Zugehöriger Quellcode
 
-The four published HandBrake 1.12.0 builds (PSYEX 2.1/4.1 and Essential 7.1/7.3) share a [corresponding-source archive](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/releases/download/v1.12.0-essential4.3.1-fast-build.7.3/corresponding-source-handbrake-1.12.0-builds-2.1-4.1-7.1-7.3.tar.gz), linked from each release. It is not a binary download.
+Zu jedem veröffentlichten Programmstand gehört der vollständige zugehörige Quellcode. Die Quellcodearchive sind separate Release-Assets, keine installierbaren Programme. GitHubs automatisch erzeugte Source-Code-Archive allein enthalten nicht sämtliche externen Quellen.
 
-- 14 original pinned source archives: HandBrake, both SVT variants and contrib dependencies.
-- 89 Rust registry source packages checked against the libdovi lockfile.
-- Original per-release build scripts, patches, workflow files, version pins, dependency lists and license; original upstream licenses are included in their archives.
-- `SOURCE-INDEX.md`, `sources.json`, `build-recipes.json` and `SHA256SUMS` inside the archive document provenance and file checksums.
+## Build 8.0 und neuer
 
-Archive SHA-256: `c66b8f7665a4bdb727017b6ebe221824faac3c4588d8ed347c0178707d680fec` (89,448,938 bytes). Every listed file was hash-checked after packaging. The original executable assets and their checksums have not changed. The collection follows the original build logs and pinned archives; it does not assert bit-identical rebuilding across toolchain versions. Ubuntu system dependencies are recorded separately and are not shipped with the binaries.
+Jeder Release erhält sein eigenes `corresponding-source-….tar.gz`. Der [Release 8.0](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.8.0) enthält ein solches Paket mit 103 verifizierten Quelldateien: 12 gepinnte Originalarchive und 89 Rust-Registry-Pakete sowie die Build-Rezepte und Manifestdateien.
 
-The GPL-2.0 license is in [COPYING](COPYING). For new binary releases, verify and supply the relevant corresponding source with the same access as the binaries before publication. GitHub's automatic source archives alone do not include external sources. Report missing source material to the maintainer.
+Das Paket wird aus den tatsächlich beim Build verwendeten Quellen erzeugt. [`docs/source-inputs.json`](docs/source-inputs.json) enthält die Pins; die libdovi-Crates werden gegen dessen tatsächlichen Cargo.lock geprüft. Der exakte Git-Quellstand wird ohne Git-Metadaten archiviert. Das Manifest verknüpft Quellcode und SHA-256 beider Programme. Der Build- und der unabhängige Validate-Job prüfen das Archiv; Publish verifiziert die hochgeladenen Bytes vor der Freigabe. Die Prüfsumme des Quellarchivs steht in den jeweiligen Release Notes und in [BUILD-STATUS.md](BUILD-STATUS.md) für den letzten Release.
 
-For Build 8.0 and later the workflow captures the exact downloaded original archives, checks them against `docs/source-inputs.json`, checks the actual libdovi lock and crate cache, includes the exact Git checkout as a tar archive, and links the compiled program hashes to the source archive. CI verifies the source package before and after independent runtime validation; release publishing verifies the uploaded source bytes. The source-only asset is separate from the three program assets.
+## Historische Builds 2.1, 4.1, 7.1 und 7.3
+
+Das gemeinsame [Quellcodearchiv](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/releases/download/v1.12.0-essential4.3.1-fast-build.7.3/corresponding-source-handbrake-1.12.0-builds-2.1-4.1-7.1-7.3.tar.gz) für PSYEX 2.1/4.1 und Essential 7.1/7.3 ist in allen vier Releases verlinkt.
+
+- 14 gepinnte Originalarchive (HandBrake, beide SVT-Varianten und Contrib-Quellen).
+- 89 Rust-Registry-Pakete, gegen den libdovi-Lockfile geprüft.
+- Buildskripte, Patches, Workflows, Versions- und Abhängigkeitslisten der jeweiligen Releases; Upstream-Lizenzdateien in den Originalarchiven.
+- `SOURCE-INDEX.md`, `sources.json`, `build-recipes.json` und `SHA256SUMS` dokumentieren Herkunft und Integrität.
+
+SHA-256: `c66b8f7665a4bdb727017b6ebe221824faac3c4588d8ed347c0178707d680fec` (89.448.938 Bytes). Die ursprünglichen Binärdateien und Prüfsummen sind unverändert.
+
+## Lizenz und Reproduzierbarkeit
+
+GPL-2.0 ([COPYING](COPYING)); für eingebundene Komponenten gelten deren eigene Lizenzen. Quellpins und Prüfsummen dokumentieren den verwendeten Stand, garantieren aber keine byteidentische Neukompilierung mit anderen Toolchains oder Systembibliotheken. Ubuntu-Systempakete sind separat erfasst und werden nicht als Teil der Binärdateien ausgeliefert.
+
+Fehlende Quellmaterialien bitte privat an den Maintainer melden. Neue Binär-Releases werden erst nach Prüfung des entsprechenden Quellpakets freigegeben.
