@@ -1,13 +1,13 @@
 # Build- und Release-Status
 
-**Aktueller geprüfter Release (Ausgangsstand):** [v1.12.0-essential4.3.1-fast-build.8.0](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.8.0) — Build, Validate und Publish bestanden; Assets verifiziert.
+**Validierter Release:** [v1.12.0-essential4.3.1-fast-build.8.0](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.8.0) — Build, Validate und Publish bestanden; Assets verifiziert.
 Release-Quellcommit: [`e8cbeb5c5f88`](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/commit/e8cbeb5c5f88e1b1d3e9078c80219ffcb3384e2f).
 
-**Letzter dokumentierter CI-Lauf:** [11.1](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/actions/runs/51974424219/attempts/1) — bestanden.
+**CI:** [11.1](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/actions/runs/51974424219/attempts/1) — bestanden.
 CI-Quellcommit: [`e8cbeb5c5f88`](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/commit/e8cbeb5c5f88e1b1d3e9078c80219ffcb3384e2f).
-Letzte Aktualisierung des abgeschlossenen Laufs (UTC): `2026-12-26T16:50:52Z`.
+CI abgeschlossen (UTC): `2026-12-26T16:50:52Z`.
 
-## Latest-Release: veröffentlichte Assets
+## Release-Assets
 
 | Datei | Bytes | GitHub-Digest |
 | --- | ---: | --- |
@@ -34,5 +34,5 @@ Letzte Aktualisierung des abgeschlossenen Laufs (UTC): `2026-12-26T16:50:52Z`.
 - [8.1](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/actions/runs/51838400590/attempts/1): validate: Validate in a clean Ubuntu 26.04 runtime
 - [6.1](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/actions/runs/51726385118/attempts/1): validate: Validate in a clean Ubuntu 26.04 runtime
 
-Qualitätsberichte und Diagnosen sind im jeweiligen Actions-Lauf verfügbar, sofern deren Aufbewahrungsfrist noch nicht abgelaufen ist.
-Die Historie gibt GitHub-Ergebnisse wieder. Bei manueller Wiederherstellung bleiben CI-Fehler sichtbar; die unabhängige Verifikation ist in [release-recoveries.json](docs/release-recoveries.json) dokumentiert.
+Diagnosen im jeweiligen CI-Lauf (14 Tage).
+Manuelle Wiederherstellungen: [release-recoveries.json](docs/release-recoveries.json).

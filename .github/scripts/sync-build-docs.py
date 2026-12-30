@@ -219,12 +219,12 @@ def render(records, latest_release, root=Path(".")):
                  else "GitHub Latest; vollständige Verifikation nicht in der Historie bestätigt")
     if latest_record and latest_record.get("manual_recovery_verified"):
         integrity = "Build und Validate bestanden; manuell veröffentlicht, SHA-256 verifiziert (CI-Publish fehlgeschlagen)"
-    label = "Aktueller geprüfter Release (Ausgangsstand)" if verified else "Aktueller GitHub-Release (noch nicht vollständig verifiziert)"
+    label = "Validierter Release" if verified else "GitHub-Release (noch nicht vollständig verifiziert)"
     latest_line = f"**{label}:** {tag_link(tag)} — {integrity}."
     newest_run = f"[{newest['run_number']}.{newest['attempt']}]({run_id_link(newest)})"
-    ci_line = f"**Letzter dokumentierter CI-Lauf:** {newest_run} — {LABEL[newest['conclusion']]}."
+    ci_line = f"**CI:** {newest_run} — {LABEL[newest['conclusion']]}."
     managed(root / "README.md", "build-status", latest_line + "\n\n" + ci_line +
-            " [Prüfstatus und Build-Historie](BUILD-STATUS.md).")
+            " [Details](BUILD-STATUS.md).")
     lines = ["| GitHub-Lauf | Ergebnis | Build / Validate / Publish | Release |",
              "| --- | --- | --- | --- |"]
     for r in records:
@@ -232,7 +232,7 @@ def render(records, latest_release, root=Path(".")):
         link = f"[{r['run_number']}.{r['attempt']}]({run_id_link(r)})"
         lines.append(f"| {link} | {LABEL[r['conclusion']]} | {gates} | {release_cell(r)} |")
     table = "\n".join(lines)
-    managed(root / "CHANGELOG.md", "build-history", latest_line + "\n\n" + table)
+    managed(root / "CHANGELOG.md", "build-history", latest_line + "\n\n" + ci_line + " [CI-Historie](BUILD-STATUS.md).")
     status = ["# Build- und Release-Status", "", latest_line]
     migration_file = root / MIGRATIONS
     migrations = json.loads(migration_file.read_text()) if migration_file.exists() else {}
@@ -245,8 +245,8 @@ def render(records, latest_release, root=Path(".")):
             status += [f"Ursprünglicher CI-Quellcommit: `{original}`; Zuordnung nach Metadatenbereinigung in [history-migrations.json](docs/history-migrations.json)."]
     status += ["", ci_line,
               (f"CI-Quellcommit (historisch): `{newest['head_sha']}`." if newest["head_sha"] in migrations.get("commits", {}) else f"CI-Quellcommit: [`{newest['head_sha'][:12]}`]({BASE}/commit/{newest['head_sha']})."),
-              f"Letzte Aktualisierung des abgeschlossenen Laufs (UTC): `{clean_text(newest['completed_at'])}`.", "",
-              "## Latest-Release: veröffentlichte Assets", "",
+              f"CI abgeschlossen (UTC): `{clean_text(newest['completed_at'])}`.", "",
+              "## Release-Assets", "",
               "| Datei | Bytes | GitHub-Digest |", "| --- | ---: | --- |"]
     for a in latest_release.get("assets", []):
         status.append(f"| {clean_text(a['name'])} | {int(a['size'])} | `{clean_text(a.get('digest') or 'nicht angegeben')}` |")
@@ -258,8 +258,8 @@ def render(records, latest_release, root=Path(".")):
             status.append(f"- [{r['run_number']}.{r['attempt']}]({run_id_link(r)}): {clean_text(st)}")
     else:
         status.append("Keine fehlgeschlagenen Schritte in der erfassten Historie.")
-    status += ["", "Qualitätsberichte und Diagnosen sind im jeweiligen Actions-Lauf verfügbar, sofern deren Aufbewahrungsfrist noch nicht abgelaufen ist.",
-               "Die Historie gibt GitHub-Ergebnisse wieder. Bei manueller Wiederherstellung bleiben CI-Fehler sichtbar; die unabhängige Verifikation ist in [release-recoveries.json](docs/release-recoveries.json) dokumentiert.", ""]
+    status += ["", "Diagnosen im jeweiligen CI-Lauf (14 Tage).",
+               "Manuelle Wiederherstellungen: [release-recoveries.json](docs/release-recoveries.json).", ""]
     (root / "BUILD-STATUS.md").write_text("\n".join(status))
     dest = root / HISTORY
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -429,14 +429,14 @@ class ResultTests(unittest.TestCase):
             render([record, newer], self.release, root)
             for path in ("README.md", "CHANGELOG.md", "BUILD-STATUS.md"):
                 output = (root / path).read_text()
-                self.assertIn("Aktueller geprüfter Release (Ausgangsstand)", output)
+                self.assertIn("Validierter Release", output)
                 self.assertIn("CI-Publish fehlgeschlagen", output)
                 self.assertIn("fehlgeschlagen", output)
             record["manual_recovery_verified"] = False
             render([record, newer], self.release, root)
             for path in ("README.md", "CHANGELOG.md", "BUILD-STATUS.md"):
                 output = (root / path).read_text()
-                self.assertNotIn("Aktueller geprüfter Release (Ausgangsstand)", output)
+                self.assertNotIn("Validierter Release", output)
                 self.assertIn("noch nicht vollständig verifiziert", output)
 
     def test_idempotent(self):
