@@ -1,25 +1,26 @@
 # Build- und Release-Status
 
-**Validierter Release:** [v1.12.0-essential4.3.1-fast-build.8.0](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.8.0) — Build, Validate und Publish bestanden; Assets verifiziert.
-Release-Quellcommit: [`e8cbeb5c5f88`](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/commit/e8cbeb5c5f88e1b1d3e9078c80219ffcb3384e2f).
+**Validierter Release:** [v1.12.0-essential4.3.1-fast-build.8.1](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.8.1) — Build, Validate und Publish bestanden; Assets verifiziert.
+Release-Quellcommit: [`4fb02b27995e`](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/commit/4fb02b27995ecf52b96504a1abbf479246b5101a).
 
-**CI:** [11.1](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/actions/runs/51974424219/attempts/1) — bestanden.
-CI-Quellcommit: [`e8cbeb5c5f88`](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/commit/e8cbeb5c5f88e1b1d3e9078c80219ffcb3384e2f).
-CI abgeschlossen (UTC): `2026-12-26T16:50:52Z`.
+**CI:** [13.1](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/actions/runs/52741789946/attempts/1) — bestanden.
+CI-Quellcommit: [`4fb02b27995e`](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/commit/4fb02b27995ecf52b96504a1abbf479246b5101a).
+CI abgeschlossen (UTC): `2026-12-30T12:13:25Z`.
 
 ## Release-Assets
 
 | Datei | Bytes | GitHub-Digest |
 | --- | ---: | --- |
-| corresponding-source-1.12.0-essential4.3.1-fast-build.8.0.tar.gz | 78437526 | `sha256:bc7c03ba9f367133dcabd7be6199f3c8f8369829308af5893264482920ff0171` |
-| ghb-1.12.0-essential4.3.1-fast-build.8.0-ubuntu26.04-amd64 | 88757744 | `sha256:83d6c6f98d7fb354129e1334e541991d2a308877220911a9ebf773a55e606f0e` |
-| HandBrakeCLI-1.12.0-essential4.3.1-fast-build.8.0-ubuntu26.04-amd64 | 61848040 | `sha256:18fb036b5f505dc5118759358087ea70e979f8d04b66a86a039576dd0bc92001` |
-| sha256.txt | 259 | `sha256:bea041555b4c0f7413dd8ca738fd2ef08962735766e1f5d7437e7cb21701ba79` |
+| corresponding-source-1.12.0-essential4.3.1-fast-build.8.1.tar.gz | 79149385 | `sha256:04fa8ed74fe8c593e661e07171625ed0954364f301742f3366864fb3cacc127a` |
+| ghb-1.12.0-essential4.3.1-fast-build.8.1-ubuntu26.04-amd64 | 88704408 | `sha256:68f950fee94945a34f2d9292a75183c705d99374b62c415af5c705d0fad9c345` |
+| HandBrakeCLI-1.12.0-essential4.3.1-fast-build.8.1-ubuntu26.04-amd64 | 61811176 | `sha256:f2b94e3683dea54b61dd237b8272b6c66c2c54500c5e32e43b7874c11de4557f` |
+| sha256.txt | 259 | `sha256:c9cb70695c3339fe82f182538ffbde41130d5b95b3b6f386e617ddb69ba1006a` |
 
 ## Build-Historie
 
 | GitHub-Lauf | Ergebnis | Build / Validate / Publish | Release |
 | --- | --- | --- | --- |
+| [13.1](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/actions/runs/52741789946/attempts/1) | bestanden | bestanden / bestanden / bestanden | [v1.12.0-essential4.3.1-fast-build.8.1](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.8.1) (verifiziert) |
 | [11.1](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/actions/runs/51974424219/attempts/1) | bestanden | bestanden / bestanden / bestanden | [v1.12.0-essential4.3.1-fast-build.8.0](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.8.0) (verifiziert) |
 | [9.2](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/actions/runs/51841356179/attempts/2) | fehlgeschlagen | bestanden / bestanden / fehlgeschlagen | Kein zugeordneter Release |
 | [9.1](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/actions/runs/51841356179/attempts/1) | fehlgeschlagen | bestanden / bestanden / fehlgeschlagen | [v1.12.0-essential4.3.1-fast-build.7.3](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.7.3) (manuell veröffentlicht; SHA-256 verifiziert) |

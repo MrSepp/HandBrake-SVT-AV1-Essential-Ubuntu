@@ -5,9 +5,9 @@ Native, inoffizielle HandBrake-Builds für Ubuntu 26.04 LTS (amd64). SVT-AV1-Ess
 [Downloads](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/releases) · [Changelog](CHANGELOG.md) · [Build-Status](BUILD-STATUS.md)
 
 <!-- build-status:start -->
-**Validierter Release:** [v1.12.0-essential4.3.1-fast-build.8.0](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.8.0) — Build, Validate und Publish bestanden; Assets verifiziert.
+**Validierter Release:** [v1.12.0-essential4.3.1-fast-build.8.1](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.8.1) — Build, Validate und Publish bestanden; Assets verifiziert.
 
-**CI:** [11.1](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/actions/runs/51974424219/attempts/1) — bestanden. [Details](BUILD-STATUS.md).
+**CI:** [13.1](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/actions/runs/52741789946/attempts/1) — bestanden. [Details](BUILD-STATUS.md).
 <!-- build-status:end -->
 
 | HandBrake | Encoder | Plattform |

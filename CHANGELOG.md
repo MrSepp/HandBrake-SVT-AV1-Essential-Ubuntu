@@ -38,7 +38,7 @@
 - [2.1](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/releases/tag/v1.12.0-psyex3.0.2-B-build.2.1) — 2026-12-24: Ubuntu 24.04, erster PSYEX-Release.
 
 <!-- build-history:start -->
-**Validierter Release:** [v1.12.0-essential4.3.1-fast-build.8.0](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.8.0) — Build, Validate und Publish bestanden; Assets verifiziert.
+**Validierter Release:** [v1.12.0-essential4.3.1-fast-build.8.1](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.8.1) — Build, Validate und Publish bestanden; Assets verifiziert.
 
-**CI:** [11.1](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/actions/runs/51974424219/attempts/1) — bestanden. [CI-Historie](BUILD-STATUS.md).
+**CI:** [13.1](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/actions/runs/52741789946/attempts/1) — bestanden. [CI-Historie](BUILD-STATUS.md).
 <!-- build-history:end -->
