@@ -2,7 +2,11 @@
 
 Releases sind über ihre Tags dem jeweiligen Quellstand und CI-Lauf zugeordnet. Dokumentationsänderungen erzeugen keine neuen Binärdateien. Den aktuellen Status, Digests und fehlgeschlagene Prüfschritte zeigt [BUILD-STATUS.md](BUILD-STATUS.md).
 
-## Unreleased — Dokumentation (2026-12-27)
+## Unreleased
+
+- GTK-About kennzeichnet den inoffiziellen Essential-Fork mit Encoder-Version, Zielplattform und tatsächlicher Build-Nummer. Original-Credits, HandBrake-Version, Lizenz und Website bleiben erhalten. Die Kennung wird nach dem Kompilieren und im zugehörigen Quellpaket geprüft. Keine Änderung an Encoder, Presets oder veröffentlichten Binärdateien.
+
+### Dokumentation (2026-12-27)
 
 - README auf Installation, 1080p-SDR-Startpunkt und technische Eigenschaften konzentriert. Build-Anleitung, Qualitätsnachweis, Quellcode, Beiträge und Sicherheitsmeldungen klar getrennt.
 - Build 8.0 als erfolgreich veröffentlichten Stand dokumentiert; Beta- und Stable-Lauf, RF32-Vergleich und Quellcodebereitstellung nachvollziehbar gemacht.

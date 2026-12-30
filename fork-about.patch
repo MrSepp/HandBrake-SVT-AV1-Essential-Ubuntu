@@ -1,0 +1,20 @@
+--- a/gtk/src/callbacks.c
++++ b/gtk/src/callbacks.c
+@@ -18,6 +18,7 @@
+  */
+ 
+ #include "callbacks.h"
++#include "essential-build-info.h"
+ 
+ #include "application.h"
+ #include "audiohandler.h"
+@@ -5115,7 +5116,9 @@
+         GLIB_MAJOR_VERSION, GLIB_MINOR_VERSION, GLIB_MICRO_VERSION,
+         build_features);
+ 
++    gtk_about_dialog_set_program_name(GTK_ABOUT_DIALOG(widget), HB_ESSENTIAL_FORK_NAME);
+     gtk_about_dialog_set_version(GTK_ABOUT_DIALOG(widget), HB_PROJECT_VERSION);
++    gtk_about_dialog_set_comments(GTK_ABOUT_DIALOG(widget), HB_ESSENTIAL_FORK_DESCRIPTION);
+     gtk_about_dialog_set_system_information(GTK_ABOUT_DIALOG(widget), sys_info);
+     gtk_widget_set_visible(widget, TRUE);
+ }

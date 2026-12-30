@@ -7,6 +7,7 @@
 | Patch | Zweck |
 | --- | --- |
 | [`essential.patch`](essential.patch) | Essential-Integration, Encoder-ID `svt_av1_10bit`, 10-Bit-Ausgabe, Versionsmeldung und eigener GTK-Konfigurationspfad; inkompatible Encoderoptionen werden abgelehnt. HandBrakes A01 bleibt, A02 entfällt, da Essential die PD0-Neighbor-Arrays selbst bindet. |
+| [`fork-about.patch`](fork-about.patch) | GTK-About: eindeutige Fork-Kennung, Essential-Version, Zielplattform und Build-Nummer. Upstream-Version, Credits, Website und Lizenz bleiben erhalten. |
 | [`svt-alignment.patch`](svt-alignment.patch) | A03: ausgerichtete Allokation und passende Freigabe des ModeDecisionContext. |
 | [`hdr-metadata.patch`](hdr-metadata.patch) | Fehlende Container-CICP-Werte feldweise aus dem decodierten Bitstream übernehmen; C-Zahlen-Locale auf die SVT-Parameterverarbeitung im Encoder-Thread begrenzen. |
 
@@ -25,6 +26,8 @@ JOBS=4 bash build.sh
 ```
 
 Nach den lokalen Tests liegen `dist/ghb` und `dist/HandBrakeCLI` vor. Vorhandenes `dist/` zuerst umbenennen. `JOBS` begrenzt die Build-Parallelität (maximal sechs), nicht die Encoding-Threads. Der Build erfolgt in einem temporären Verzeichnis (`TMPDIR` optional). `ARCHIVES` kann auf ein absolutes Verzeichnis mit geprüften Quellarchiven zeigen.
+
+Die About-Kennung wird beim Kompilieren aus `versions.env` und `RELEASE_BUILD` erzeugt; CI übernimmt dieselbe aufgelöste Build-Nummer wie beim Release. Ohne Angabe steht bei lokalen Builds `Build local`. Für einen lokalen Kandidaten mit expliziter Nummer müssen Kompilierung und Vorprüfung dieselbe `RELEASE_BUILD`-Umgebungsvariable verwenden. Das generierte Headerfile wird im zugehörigen Quellpaket mitgeprüft.
 
 ccache ist optional. Der CI-Cache berücksichtigt Toolchain, Systempakete und Patchstände; Compilerinhalte, Quellen und Flags werden berücksichtigt. Rust-Crate-Archive werden ohne Zugangsdaten oder kompilierte Targets gecacht. Gepinnte Hauptquellen gewährleisten nachvollziehbare Quellstände, aber nicht zwingend byteidentische Builds mit anderen Toolchains, Systempaketen oder transitiven Abhängigkeiten.
 
@@ -62,7 +65,7 @@ Stabile Tags: `v<HandBrake>-essential<Encoder>-build.<Build>.<Revision>`. Eine l
 
 | Phase | Prüfung / Ergebnis |
 | --- | --- |
-| Build | Gepinnte Quellen, Offline-Regressionstests, Kompilierung beider Programme, unmittelbare ELF-/ABI-Prüfung, Erstellung und Prüfung des zugehörigen Quellpakets. |
+| Build | Gepinnte Quellen, Offline-Regressionstests, Kompilierung beider Programme, unmittelbare ELF-/ABI- und About-Kennungsprüfung, Erstellung und Prüfung des zugehörigen Quellpakets. |
 | Validate | Exakter Kandidat und Prüfsummen; unabhängiger Ubuntu-26.04-Container. Zunächst Laufzeitpakete, anschließend Testwerkzeuge, feste Qualitätsreferenzen und komplette Runtime-/Encoder-Prüfung. |
 | Publish | Nur auf `main` mit `publish=true` nach erfolgreichem Validate. Exakten Quelltag anlegen/prüfen, Release-Entwurf erstellen, drei Programm-Assets und Quellarchiv hochladen, Namen und Bytes prüfen und erst dann veröffentlichen. Anschließend erneute Tag-/Asset-Prüfung. |
 | Dokumentation | Separater Workflow erfasst den tatsächlichen abgeschlossenen Main-Lauf, einschließlich Fehlschlägen; kein Rebuild. |

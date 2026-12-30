@@ -18,6 +18,8 @@ Inoffizielle native HandBrake-Builds mit SVT-AV1-Essential für Ubuntu/Xubuntu 2
 
 ## Download und Start
 
+Bei Builds mit der [About-Kennung](fork-about.patch) zeigt Help → About den inoffiziellen HandBrake-Fork, die Essential-Version, Ubuntu-Zielplattform und tatsächliche Build-Nummer. HandBrake-Version, Original-Credits und GPL-Hinweis bleiben erhalten. Build 8.0 enthält noch den ursprünglichen Dialog.
+
 Im [gewünschten Release](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/releases) die beiden Programmdateien und die Prüfsummendatei herunterladen:
 
 | Datei | Zweck |

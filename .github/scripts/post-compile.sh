@@ -3,6 +3,7 @@
 set -euo pipefail
 dir=$(realpath "${1:?candidate directory}")
 logs=${2:?diagnostic directory}
+here=$(cd -- "$(dirname -- "$0")" && pwd)
 mkdir -p "$logs"
 export LC_ALL=C
 for bin in ghb HandBrakeCLI; do
@@ -20,5 +21,6 @@ for bin in ghb HandBrakeCLI; do
         exit 1
     fi
 done
+python3 "$here/fork-about.py" check "$dir/ghb" | tee "$logs/compile-about.log"
 # This does not substitute for the clean runtime dependency gate.
 "$dir/HandBrakeCLI" --version | tee "$logs/compile-version.log"

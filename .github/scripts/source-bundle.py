@@ -6,9 +6,11 @@ import gzip
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tarfile
 import tempfile
 import tomllib
@@ -16,6 +18,16 @@ import tomllib
 ROOT = Path(__file__).resolve().parents[2]
 INPUTS = ROOT / 'docs/source-inputs.json'
 SHA = re.compile(r'[0-9a-f]{64}\Z')
+ABOUT = Path(__file__).with_name('fork-about.py')
+ABOUT_SOURCE = 'generated/essential-build-info.h'
+
+
+def about_header():
+    return subprocess.check_output([sys.executable, str(ABOUT), 'header'])
+
+
+def release_build():
+    return os.environ.get('RELEASE_BUILD') or 'local'
 
 
 def require(ok, message):
@@ -106,10 +118,13 @@ def create(work, cargo, output, gui, cli):
         require(matches, f'missing or changed crate: {name}')
         sources[f'crates/{name}'] = matches[0].read_bytes()
     sources['build-recipes.tar'] = recipe_archive()
-    manifest = {'source_commit': revision(), 'program_sha256': binaries(gui, cli),
+    generated = (work / 'src/gtk/src/essential-build-info.h').read_bytes()
+    require(generated == about_header(), 'generated GTK About header differs from the requested build')
+    sources[ABOUT_SOURCE] = generated
+    manifest = {'source_commit': revision(), 'release_build': release_build(), 'program_sha256': binaries(gui, cli),
                 'files': {n: digest(data) for n, data in sorted(sources.items())}}
     sources['SOURCE-INDEX.json'] = (json.dumps(manifest, indent=2, sort_keys=True)+'\n').encode()
-    sources['SOURCE-INDEX.md'] = ("# Corresponding source\n\nOriginal checked HandBrake, SVT and contrib archives, the libdovi lock and crate sources, and the exact Git checkout as build-recipes.tar (no Git author metadata). Upstream license files are in the archives and COPYING in the checkout. The index records the source commit and two compiled binary hashes. System toolchain and Ubuntu system libraries are not bundled. For rebuild instructions see BUILD.md in build-recipes.tar. Original archive names/checksums are documented in docs/source-inputs.json in that checkout.\n").encode()
+    sources['SOURCE-INDEX.md'] = ("# Corresponding source\n\nOriginal checked HandBrake, SVT and contrib archives, the libdovi lock and crate sources, and the exact Git checkout as build-recipes.tar (no Git author metadata). Upstream license files are in the archives and COPYING in the checkout. The index records the source commit, release build number and two compiled binary hashes. The generated GTK About header is included as compiled source. System toolchain and Ubuntu system libraries are not bundled. For rebuild instructions see BUILD.md in build-recipes.tar. Original archive names/checksums are documented in docs/source-inputs.json in that checkout.\n").encode()
     # Reproducible archive metadata; no copy of build logs, credentials or binaries.
     with output.open('xb') as raw, gzip.GzipFile(filename='', mode='wb', fileobj=raw, mtime=0) as zipped, tarfile.open(fileobj=zipped, mode='w|') as tar:
         for name, data in sorted(sources.items()):
@@ -127,6 +142,7 @@ def verify(package, gui, cli):
             return tar.extractfile(name).read()
         manifest = json.loads(read('SOURCE-INDEX.json'))
         require(manifest['source_commit'] == revision(), 'source bundle belongs to another commit')
+        require(manifest.get('release_build') == release_build(), 'source bundle belongs to another release build')
         require(manifest['program_sha256'] == binaries(gui, cli), 'source bundle belongs to other executable bytes')
         expected = {f'archives/{name}': sha for name, sha in archive_inputs().items()}
         dovi = next(n for n in expected if n.startswith('archives/dovi_tool-libdovi-'))
@@ -134,6 +150,7 @@ def verify(package, gui, cli):
         expected['crates/Cargo.lock'] = digest(lock)
         expected.update({f'crates/{n}': sha for n, sha in crate_pins(lock).items()})
         expected['build-recipes.tar'] = digest(recipe_archive())
+        expected[ABOUT_SOURCE] = digest(about_header())
         require(manifest['files'] == expected and names == set(expected) | {'SOURCE-INDEX.json','SOURCE-INDEX.md'}, 'source manifest/file set mismatch')
         for name, sha in expected.items():
             require(digest(read(name)) == sha, f'wrong source checksum: {name}')

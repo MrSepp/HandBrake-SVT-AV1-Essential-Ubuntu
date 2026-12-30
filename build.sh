@@ -41,6 +41,7 @@ make -C build -j"$jobs" GCC.args.strip=
 if command -v ccache >/dev/null; then ccache --show-stats; fi
 mkdir "$work/bin"
 install -m 755 build/gtk/src/ghb build/HandBrakeCLI "$work/bin/"
+python3 "$here/.github/scripts/fork-about.py" check "$work/bin/ghb"
 if [[ $mode != --compile-only ]]; then
     bash "$here/test.sh" "$work/bin"
 fi

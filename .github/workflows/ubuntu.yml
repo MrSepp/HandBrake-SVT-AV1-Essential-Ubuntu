@@ -73,7 +73,7 @@ jobs:
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ${{ env.CCACHE_DIR }}
-          key: hb-ccache-26.04-amd64-${{ steps.toolchain.outputs.fingerprint }}-${{ hashFiles('build.sh', 'prepare.sh', 'essential.patch', 'hdr-metadata.patch', 'svt-alignment.patch', 'versions.env', 'dependencies.txt') }}
+          key: hb-ccache-26.04-amd64-${{ steps.toolchain.outputs.fingerprint }}-${{ hashFiles('build.sh', 'prepare.sh', 'essential.patch', 'hdr-metadata.patch', 'svt-alignment.patch', 'fork-about.patch', '.github/scripts/fork-about.py', 'versions.env', 'dependencies.txt') }}
           restore-keys: |
             hb-ccache-26.04-amd64-${{ steps.toolchain.outputs.fingerprint }}-
       - name: Cache downloaded Rust crates
@@ -90,9 +90,14 @@ jobs:
           python3 tests/release_ref.py
           python3 .github/scripts/sync-build-docs.py --self-test
           python3 tests/source_bundle.py
+          python3 tests/fork_about.py
       - name: Compile both native programs
+        env:
+          RELEASE_BUILD: ${{ steps.version.outputs.release_build }}
         run: bash build.sh --compile-only
       - name: Immediate post-compile binary checks
+        env:
+          RELEASE_BUILD: ${{ steps.version.outputs.release_build }}
         run: |
           bash .github/scripts/post-compile.sh candidate diagnostics
           python3 .github/scripts/source-bundle.py verify --package candidate/corresponding-source.tar.gz --gui candidate/ghb --cli candidate/HandBrakeCLI
@@ -122,6 +127,8 @@ jobs:
     needs: build
     runs-on: ubuntu-26.04
     timeout-minutes: 90
+    env:
+      RELEASE_BUILD: ${{ needs.build.outputs.release_build }}
     permissions:
       contents: read
       actions: read

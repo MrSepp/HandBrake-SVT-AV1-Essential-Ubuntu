@@ -19,6 +19,9 @@ spec.loader.exec_module(bundle)
 
 class SourceTests(unittest.TestCase):
     def setUp(self):
+        env = patch.dict('os.environ', {'RELEASE_BUILD':'8.1'})
+        env.start()
+        self.addCleanup(env.stop)
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
@@ -31,6 +34,9 @@ class SourceTests(unittest.TestCase):
         self.work = self.root/'work'
         self.downloads = self.work/'src/download'
         self.downloads.mkdir(parents=True)
+        self.about = self.work/'src/gtk/src/essential-build-info.h'
+        self.about.parent.mkdir(parents=True)
+        self.about.write_bytes(bundle.about_header())
         self.cargo = self.root/'cargo'
         crates = self.cargo/'registry/cache/test-registry'
         crates.mkdir(parents=True)
@@ -61,6 +67,15 @@ class SourceTests(unittest.TestCase):
         self.cli.write_bytes(b'wrong executable')
         with self.assertRaisesRegex(ValueError,'other executable'):
             bundle.verify(self.archive,self.gui,self.cli)
+    def test_about_header_drift_blocks(self):
+        self.about.write_bytes(b'wrong About identity')
+        with self.assertRaisesRegex(ValueError,'GTK About header differs'):
+            self.create()
+    def test_release_build_drift_blocks(self):
+        self.create()
+        with patch.dict('os.environ',{'RELEASE_BUILD':'999.1'}):
+            with self.assertRaisesRegex(ValueError,'another release build'):
+                bundle.verify(self.archive,self.gui,self.cli)
     def test_lock_drift_blocks(self):
         self.lock.write_bytes(b'changed lock')
         with self.assertRaisesRegex(ValueError,'lock differs'):

@@ -13,6 +13,7 @@ done
 python3 tests/quality.py --self-test
 python3 tests/release_ref.py
 python3 tests/source_bundle.py
+python3 tests/fork_about.py
 python3 .github/scripts/sync-build-docs.py --self-test
 ```
 
