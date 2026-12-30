@@ -38,6 +38,7 @@ done
 # Keep optimized SVT line tables for crash diagnostics. Do not select a Debug
 # build (which would alter the encoder optimization settings).
 make -C build -j"$jobs" GCC.args.strip=
+bash "$here/.github/scripts/check-contrib.sh" build/contrib
 if command -v ccache >/dev/null; then ccache --show-stats; fi
 mkdir "$work/bin"
 install -m 755 build/gtk/src/ghb build/HandBrakeCLI "$work/bin/"

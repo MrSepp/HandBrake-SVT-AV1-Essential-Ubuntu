@@ -8,6 +8,8 @@ Jeder Release erhält sein eigenes `corresponding-source-….tar.gz`. Der [Relea
 
 Das Paket wird aus den tatsächlich beim Build verwendeten Quellen erzeugt. [`docs/source-inputs.json`](docs/source-inputs.json) enthält die Pins; die libdovi-Crates werden gegen dessen tatsächlichen Cargo.lock geprüft. Der exakte Git-Quellstand wird ohne Git-Metadaten archiviert. Das Manifest verknüpft Quellcode und SHA-256 beider Programme. Der Build- und der unabhängige Validate-Job prüfen das Archiv; Publish verifiziert die hochgeladenen Bytes vor der Freigabe. Die Prüfsumme des Quellarchivs steht in den jeweiligen Release Notes und in [BUILD-STATUS.md](BUILD-STATUS.md) für den letzten Release.
 
+Ab dem 8.1-Kandidaten aktualisierte Contrib-Archive (dav1d, libdovi und libvpl) samt libdovi-Lockfile. Cargo lädt mit `--locked`; die Anzahl der tatsächlich eingebundenen Crates wird aus dem Lockfile ermittelt und im Manifest geprüft.
+
 Quellpakete mit der GTK-About-Kennung enthalten zusätzlich `generated/essential-build-info.h` und die tatsächliche `release_build`-Nummer im Manifest. Für einen Rebuild mit derselben Anzeige diese Nummer als `RELEASE_BUILD` setzen. Build 8.0 enthält diese Ergänzung noch nicht.
 
 ## Historische Builds 2.1, 4.1, 7.1 und 7.3

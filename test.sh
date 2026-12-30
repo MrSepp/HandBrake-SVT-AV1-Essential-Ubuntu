@@ -98,6 +98,10 @@ verify_log() {
     grep -Ei 'asm level selected.*(ss[e0-9]|avx|sse)' "$log"
     if grep -Ei 'error parsing option|Svt\[error\]' "$log"; then exit 1; fi
 }
+verify_bias() {
+    local log=$1 expected=$2
+    grep -E "sharpness / luminance-based QP bias[[:space:]]*:[[:space:]]*-?[0-9]+[[:space:]]*/[[:space:]]*$expected([[:space:]]|$)" "$log"
+}
 run_encode() {
     local log=$1 seconds=$2 status=0
     shift 2
@@ -130,6 +134,7 @@ for lang in C.UTF-8 de_DE.UTF-8; do
             run_encode "$name.log" 180 /usr/bin/env "${envargs[@]}" "$bin/HandBrakeCLI" \
                 "${args[@]}" -i "$input" -e svt_av1_10bit -x "$simdopts" -o "$name.mkv"
             verify_log "$name.log"
+            verify_bias "$name.log" 10
             if [[ $lang == de_DE.UTF-8 ]]; then grep -F 'CI numeric locale: ,' "$name.log"; fi
             if [[ $simd == avx2 ]]; then grep -Ei 'asm level selected.*avx2' "$name.log"; fi
             verify_video "$name.mkv" yuv420p10le 48
@@ -158,6 +163,10 @@ run_encode grain.log 180 "$bin/HandBrakeCLI" "${args[@]}" -i input10.mkv -e svt_
     -x 'keyint=250:film-grain=8:film-grain-denoise=0' -o grain.mkv
 verify_log grain.log
 verify_video grain.mkv yuv420p10le 48
+# Exercise the candidate's own AV1 decoder with grain-bearing AV1 input.
+run_encode av1-input.log 180 "$bin/HandBrakeCLI" "${args[@]}" -i grain.mkv -e svt_av1_10bit -x "$opts" -o av1-input-transcoded.mkv
+verify_log av1-input.log
+verify_video av1-input-transcoded.mkv yuv420p10le 48
 ffmpeg -v info -i grain.mkv -map 0:v:0 -c copy -bsf:v trace_headers -f null - 2> grain-headers.log
 grep -E 'film_grain_params_present.*= 1' grain-headers.log >/dev/null
 grep -E 'apply_grain.*= 1' grain-headers.log >/dev/null
@@ -180,6 +189,7 @@ for lang in C.UTF-8 de_DE.UTF-8; do
     run_encode "$name.log" 180 /usr/bin/env "${envargs[@]}" "$bin/HandBrakeCLI"         "${args[@]}" -i hdr.mkv -e svt_av1_10bit -x "$opts" -o "$name.mkv"
     verify_log "$name.log"
     grep -F 'color profile: 9-16-9' "$name.log"
+    verify_bias "$name.log" 0
     verify_video "$name.mkv" yuv420p10le 48
     ffprobe -v error -select_streams v:0 -show_entries stream=color_space,color_transfer,color_primaries -of default=nw=1 "$name.mkv" > "$name-colors.log"
     cat "$name-colors.log"
@@ -225,6 +235,12 @@ for file in ("hdr-C.UTF-8.mkv", "hdr-de_DE.UTF-8.mkv"):
         assert abs(a-b) <= tolerance, (file, k, a, b)
     print(file, "HDR10 color and static metadata verified")
 HDRTEST
+
+# Explicit HDR bias remains available and is not silently overridden.
+run_encode hdr-bias-override.log 180 "$bin/HandBrakeCLI" "${args[@]}" -i hdr.mkv -e svt_av1_10bit -x "$opts:luminance-qp-bias=5" -o hdr-bias-override.mkv
+verify_log hdr-bias-override.log
+verify_bias hdr-bias-override.log 5
+verify_video hdr-bias-override.mkv yuv420p10le 48
 
 # Actual variable frame durations (40 and 80 ms), not just VFR mode on CFR footage.
 ffmpeg -v error -f lavfi -i 'testsrc2=size=1920x1022:rate=25:duration=4' \
@@ -278,6 +294,7 @@ ffmpeg -v error -f lavfi -i 'testsrc2=size=480x272:rate=24:duration=2' \
     -x265-params 'pools=1:frame-threads=1:repeat-headers=1:colorprim=bt2020:transfer=arib-std-b67:colormatrix=bt2020nc' hlg.mkv 2> hlg-source.log
 run_encode hlg.log 180 "$bin/HandBrakeCLI" "${args[@]}" -i hlg.mkv -e svt_av1_10bit -x "$opts" -o hlg-out.mkv
 verify_log hlg.log
+verify_bias hlg.log 0
 verify_video hlg-out.mkv yuv420p10le 48
 python3 - <<'HLGTEST'
 import json

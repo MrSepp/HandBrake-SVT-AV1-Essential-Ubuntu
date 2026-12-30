@@ -17,7 +17,7 @@ python3 tests/fork_about.py
 python3 .github/scripts/sync-build-docs.py --self-test
 ```
 
-Für Änderungen an Encoder, Build oder Laufzeitabhängigkeiten zusätzlich einen Kandidaten kompilieren und die unabhängigen Runtime-Tests nach [BUILD.md](BUILD.md#lokale-vorprüfung) ausführen. Erst nach bestandener Prüfung in `main` übernehmen. Keine automatische Veröffentlichung aus Pull Requests oder Pushes.
+Für Änderungen an Encoder, Build oder Laufzeitabhängigkeiten zusätzlich einen Kandidaten kompilieren und die unabhängigen Runtime-Tests nach [BUILD.md](BUILD.md#lokale-vorprüfung) ausführen. Dabei bei Contrib-Updates den C-API-Smoke-Test und die Lockfile-/Quellpaketprüfung, bei Encoderänderungen die SDR-/HDR-Qualitätsberichte prüfen. Hardware- und Performance-Aussagen separat belegen. Erst nach bestandener Prüfung in `main` übernehmen. Keine automatische Veröffentlichung aus Pull Requests oder Pushes.
 
 Benutze synthetische oder nachweislich für den Zweck freigegebene Testdaten. Logs auf das notwendige Minimum reduzieren und personenbezogene Pfade, Zugangsdaten oder private Medien entfernen.
 

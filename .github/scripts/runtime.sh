@@ -16,7 +16,7 @@ xargs apt-get install -y --no-install-recommends < "$here/runtime-dependencies.t
 ldd --version
 dpkg-query -W -f='${Package}\t${Version}\n'
 (cd "$here/reference" && sha256sum -c sha256.txt)
-for app in candidate/ghb candidate/HandBrakeCLI reference/HandBrakeCLI reference/HandBrakeCLI-7.3; do
+for app in candidate/ghb candidate/HandBrakeCLI reference/HandBrakeCLI reference/HandBrakeCLI-8.0; do
     name=${app//\//_}
     ldd "$here/$app" | tee "/diagnostics/$name.runtime-ldd.log"
     if grep -Ei 'not found|libSvtAv1Enc' "/diagnostics/$name.runtime-ldd.log"; then exit 1; fi
@@ -30,4 +30,4 @@ python3 "$here/tests/quality.py" --self-test
 python3 "$here/tests/quality.py" \
     --candidate "$here/candidate/HandBrakeCLI" \
     --reference "$here/reference/HandBrakeCLI" \
-    --practice-reference "$here/reference/HandBrakeCLI-7.3" --diagnostics /diagnostics
+    --practice-reference "$here/reference/HandBrakeCLI-8.0" --diagnostics /diagnostics

@@ -4,6 +4,14 @@ Releases sind über ihre Tags dem jeweiligen Quellstand und CI-Lauf zugeordnet. 
 
 ## Unreleased
 
+### 8.1-beta.1 — Kandidat, kein Release
+
+- HandBrake-Korrekturen für Batch-Überlauf, Kapitelnummern, ungültige Sprachcodes, Subtitle-EOF-Synchronisierung und MP4/MOV-Movie-Timescale (1000) selektiv auf 1.12.0 zurückportiert.
+- dav1d 1.6.0, libdovi 3.5.0 und libvpl 2.18.0 nach Upstream-Pins aktualisiert; Rust-Crates gegen den neuen Lockfile geprüft. Kein Wechsel der Essential-Version und keine neuen QSV-Decoderpfade.
+- PQ/HLG verwenden über die HandBrake-API denselben Luminanz-QP-Bias-Default wie das Essential-Frontend (0). SDR und explizite Encoderoptionen bleiben unangetastet.
+- Contrib-Smoke-Test nach dem Kompilieren, AV1-Eingabe, Luminanz-QP-Bias und MP4-Timescale als zusätzliche Gates; praktischer SDR-/HDR-Vergleich gegen den gepinnten Release 8.0. RF32/LP6 bleibt der erprobte SDR-Startpunkt. Keine Aussage über einen Geschwindigkeits- oder Qualitätsgewinn bis zur Validierung.
+
+
 - GTK-About kennzeichnet den inoffiziellen Essential-Fork mit Encoder-Version, Zielplattform und tatsächlicher Build-Nummer. Original-Credits, HandBrake-Version, Lizenz und Website bleiben erhalten. Die Kennung wird nach dem Kompilieren und im zugehörigen Quellpaket geprüft. Keine Änderung an Encoder, Presets oder veröffentlichten Binärdateien.
 
 ### Dokumentation (2026-12-27)

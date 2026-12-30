@@ -9,7 +9,7 @@ on:
         default: true
         required: true
       release_build:
-        description: Stable 8.0 on main, or 8.0-beta.1 on candidate branch with publish=false; empty uses run.attempt
+        description: Stable 8.1 on main, or 8.1-beta.1 on candidate branch with publish=false; empty uses run.attempt
         type: string
         required: false
         default: ''
@@ -68,19 +68,19 @@ jobs:
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ${{ env.ARCHIVE_CACHE }}
-          key: hb-archives-${{ hashFiles('prepare.sh', 'versions.env') }}
+          key: hb-archives-${{ hashFiles('prepare.sh', 'versions.env', 'contrib-updates.patch', 'docs/source-inputs.json') }}
       - name: Cache compiler objects
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ${{ env.CCACHE_DIR }}
-          key: hb-ccache-26.04-amd64-${{ steps.toolchain.outputs.fingerprint }}-${{ hashFiles('build.sh', 'prepare.sh', 'essential.patch', 'hdr-metadata.patch', 'svt-alignment.patch', 'fork-about.patch', '.github/scripts/fork-about.py', 'versions.env', 'dependencies.txt') }}
+          key: hb-ccache-26.04-amd64-${{ steps.toolchain.outputs.fingerprint }}-${{ hashFiles('build.sh', 'prepare.sh', 'essential.patch', 'hdr-metadata.patch', 'hdr-luminance.patch', 'upstream-fixes.patch', 'contrib-updates.patch', 'svt-alignment.patch', 'fork-about.patch', '.github/scripts/fork-about.py', 'versions.env', 'dependencies.txt', 'docs/source-inputs.json') }}
           restore-keys: |
             hb-ccache-26.04-amd64-${{ steps.toolchain.outputs.fingerprint }}-
       - name: Cache downloaded Rust crates
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.cargo/registry/cache
-          key: hb-rust-crates-${{ steps.toolchain.outputs.fingerprint }}-${{ hashFiles('prepare.sh', 'versions.env') }}
+          key: hb-rust-crates-${{ steps.toolchain.outputs.fingerprint }}-${{ hashFiles('prepare.sh', 'versions.env', 'contrib-updates.patch', 'docs/source-inputs.json') }}
       - name: Verify validation scripts before compiling
         run: |
           for script in build.sh prepare.sh test.sh .github/scripts/*.sh; do

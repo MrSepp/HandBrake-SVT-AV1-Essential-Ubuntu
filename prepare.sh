@@ -32,8 +32,11 @@ grep -qx 'HASH=d565485a636f021ae0807b0fa9ad765feac35bd3' src/version.txt
 mkdir -p src/download
 mv "$archive" "src/download/$archive"
 tar xzf cc.tar.gz -C tools cargo-capi cargo-cbuild cargo-cinstall
+patch -d src -p1 --batch --forward --fuzz=0 < "$here/upstream-fixes.patch"
+patch -d src -p1 --batch --forward --fuzz=0 < "$here/contrib-updates.patch"
 patch -d src -p1 --batch --forward --fuzz=0 < "$here/essential.patch"
 patch -d src -p1 --batch --forward --fuzz=0 < "$here/hdr-metadata.patch"
+patch -d src -p1 --batch --forward --fuzz=0 < "$here/hdr-luminance.patch"
 patch -d src -p1 --batch --forward --fuzz=0 < "$here/fork-about.patch"
 python3 "$here/.github/scripts/fork-about.py" header > src/gtk/src/essential-build-info.h
 install -m 644 "$here/svt-alignment.patch" src/contrib/svt-av1/A03-essential-alignment.patch

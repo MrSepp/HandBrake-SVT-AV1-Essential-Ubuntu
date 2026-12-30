@@ -1,0 +1,39 @@
+# Essential issue #53: https://github.com/nekotrix/SVT-AV1-Essential/issues/53
+--- a/libhb/encsvtav1.c
++++ b/libhb/encsvtav1.c
+@@ -246,6 +246,7 @@
+         return 1;
+     }
+     int invalid_option = 0;
++    int explicit_luminance_bias = 0;
+ 
+     // HDR10 Static metadata
+     if (job->color_transfer == HB_COLR_TRA_SMPTEST2084)
+@@ -313,6 +314,10 @@
+             hb_error("encsvtav1: error parsing option %s: %s", key, str);
+             invalid_option = 1;
+         }
++        else if (!strcmp(key, "luminance-qp-bias"))
++        {
++            explicit_luminance_bias = 1;
++        }
+         free(str);
+     }
+     hb_dict_free(&encoder_options);
+@@ -321,6 +326,16 @@
+     if (invalid_option)
+     {
+         return 1;
++    }
++
++    // Essential 4.3.1 applies its HDR luminance-bias default only in
++    // the standalone FFMS2 frontend. HandBrake calls the library directly.
++    // Use the effective transfer after parsing options; explicit values win.
++    if (!explicit_luminance_bias &&
++        (param->transfer_characteristics == EB_CICP_TC_SMPTE_2084 ||
++         param->transfer_characteristics == EB_CICP_TC_HLG))
++    {
++        param->luminance_qp_bias = 0;
+     }
+ 
+     // Reload colorimetry settings in case custom values were set

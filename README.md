@@ -55,6 +55,8 @@ RF 32 ist ein erprobter Kompromiss aus Qualität, Dateigröße und Encoding-Zeit
 
 ## Technische Besonderheiten
 
+Für 8.1 werden ausgewählte HandBrake-Fixes, drei Contrib-Updates und ein PQ/HLG-Default zunächst auf einem isolierten Kandidatenzweig geprüft. Der aktuelle veröffentlichte Stand bleibt bis zur Freigabe unverändert. Details: [Changelog](CHANGELOG.md).
+
 - 8- und 10-Bit-Eingaben, AV1-Ausgabe in 10 Bit; interne Encoder-ID `svt_av1_10bit`.
 - Essential statisch in HandBrake eingebunden; automatische SIMD-Erkennung zur Laufzeit. Getestet werden auch AVX2, HDR10, HLG und VFR.
 - Der SVT-Parser verwendet unverändert seine eigenen Optionen. Dezimalwerte mit Punkt schreiben (etwa `ac-bias=1.5`); die numerische C-Locale wird nur für die SVT-Parameterverarbeitung in HandBrake gesetzt.

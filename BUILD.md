@@ -6,6 +6,9 @@
 
 | Patch | Zweck |
 | --- | --- |
+| [`upstream-fixes.patch`](upstream-fixes.patch) | Fünf HandBrake-Korrekturen: Batch-Überlauf, Kapitelnummern, Sprachcodes, Subtitle-EOF-Synchronisierung und MP4/MOV-Movie-Timescale (1000). |
+| [`contrib-updates.patch`](contrib-updates.patch) | dav1d 1.6.0, libdovi 3.5.0 (Cargo-Lockfile unverändert, Fetch mit `--locked`), libvpl 2.18.0; gepinnte Archive und Upstream-Patches. |
+| [`hdr-luminance.patch`](hdr-luminance.patch) | Essential-Frontend-Default für PQ/HLG auch bei HandBrakes direkter Encoder-API: Luminanz-QP-Bias 0 statt 10; explizite Optionen und SDR bleiben unverändert. |
 | [`essential.patch`](essential.patch) | Essential-Integration, Encoder-ID `svt_av1_10bit`, 10-Bit-Ausgabe, Versionsmeldung und eigener GTK-Konfigurationspfad; inkompatible Encoderoptionen werden abgelehnt. HandBrakes A01 bleibt, A02 entfällt, da Essential die PD0-Neighbor-Arrays selbst bindet. |
 | [`fork-about.patch`](fork-about.patch) | GTK-About: eindeutige Fork-Kennung, Essential-Version, Zielplattform und Build-Nummer. Upstream-Version, Credits, Website und Lizenz bleiben erhalten. |
 | [`svt-alignment.patch`](svt-alignment.patch) | A03: ausgerichtete Allokation und passende Freigabe des ModeDecisionContext. |
@@ -56,7 +59,7 @@ Der [Ubuntu-Workflow](.github/workflows/ubuntu.yml) startet ausschließlich manu
 | Eingabe | Stabiler Release | Beta-Kandidat |
 | --- | --- | --- |
 | Branch | `main` | `candidate/<Version>` |
-| `release_build` | z. B. `8.0` | z. B. `8.0-beta.1`, danach `8.0-beta.2` |
+| `release_build` | z. B. `8.1` | z. B. `8.1-beta.1`, danach `8.1-beta.2` |
 | `publish` | `true` | `false` |
 
 Stabile Tags: `v<HandBrake>-essential<Encoder>-build.<Build>.<Revision>`. Eine leere `release_build`-Eingabe entspricht auf `main` dem GitHub-Lauf und -Versuch. Die CI-Laufnummer ist unabhängig von der expliziten Build-Version. Beta-Läufe erzeugen nur private CI-Artefakte, keine Release-Tags. Erst nach vollständiger Validierung den exakt geprüften Kandidatencommit auf `main` übernehmen und den stabilen Workflow manuell starten. `publish=false` auf `main` führt alle Prüfungen ohne Veröffentlichung aus.
@@ -65,7 +68,7 @@ Stabile Tags: `v<HandBrake>-essential<Encoder>-build.<Build>.<Revision>`. Eine l
 
 | Phase | Prüfung / Ergebnis |
 | --- | --- |
-| Build | Gepinnte Quellen, Offline-Regressionstests, Kompilierung beider Programme, unmittelbare ELF-/ABI- und About-Kennungsprüfung, Erstellung und Prüfung des zugehörigen Quellpakets. |
+| Build | Gepinnte Quellen, Offline-Regressionstests, Kompilierung beider Programme, Contrib-Versions- und libdovi-C-API-Smoke-Test, unmittelbare ELF-/ABI- und About-Kennungsprüfung, Erstellung und Prüfung des zugehörigen Quellpakets. |
 | Validate | Exakter Kandidat und Prüfsummen; unabhängiger Ubuntu-26.04-Container. Zunächst Laufzeitpakete, anschließend Testwerkzeuge, feste Qualitätsreferenzen und komplette Runtime-/Encoder-Prüfung. |
 | Publish | Nur auf `main` mit `publish=true` nach erfolgreichem Validate. Exakten Quelltag anlegen/prüfen, Release-Entwurf erstellen, drei Programm-Assets und Quellarchiv hochladen, Namen und Bytes prüfen und erst dann veröffentlichen. Anschließend erneute Tag-/Asset-Prüfung. |
 | Dokumentation | Separater Workflow erfasst den tatsächlichen abgeschlossenen Main-Lauf, einschließlich Fehlschlägen; kein Rebuild. |
@@ -102,9 +105,10 @@ Der Preflight pusht nichts, startet keinen GitHub-Workflow und veröffentlicht n
 | --- | --- |
 | Binärdateien | x86-64 ELF, ausführbarer Dateimodus, vollständige dynamische Auflösung, statische SVT-Verlinkung, GLIBC-Anforderung höchstens 2.43, kein RPATH/RUNPATH, kein ausführbarer Stack oder AVX-512-ISA-Minimum. |
 | Start | GTK-Hilfe und sichtbares Fenster unter Xvfb, CLI-Version, Encoder-Version und SIMD-Meldung. |
-| AV1 | 10-Bit-Encodes/Decodes aus 8- und 10-Bit-Quellen; automatische SIMD-Erkennung sowie AVX2, C- und deutsche Locale, gültige Dezimaloption und inkompatible Optionen als Negativtests. |
-| Farbe | Film-Grain-Signalisierung, HDR10-Farbraum, Transferfunktion, Primärfarben und numerische statische HDR-Metadaten unter beiden Locales; HLG in Container und decodierten Frames. |
-| Container, Audio, Untertitel | MKV 1920 × 1022, VFR-Zeitstempel, RF 30, Preset 4, AAC-Passthrough samt Paketinhalt; MP4, zwei AAC-Spuren, SRT-Untertitel, vollständige Dekodierung. |
+| AV1 | 10-Bit-Encodes/Decodes aus 8-, 10-Bit- und AV1-Quellen; automatische SIMD-Erkennung sowie AVX2, C- und deutsche Locale, gültige Dezimaloption und inkompatible Optionen als Negativtests. |
+| Farbe | Film-Grain-Signalisierung, HDR10-Farbraum, Transferfunktion, Primärfarben und numerische statische HDR-Metadaten unter beiden Locales; HLG in Container und decodierten Frames; effektiver SDR-/PQ-/HLG-Luminanz-QP-Bias und expliziter HDR-Override. |
+| Container, Audio, Untertitel | MKV 1920 × 1022, VFR-Zeitstempel, RF 30, Preset 4, AAC-Passthrough samt Paketinhalt; MP4-Movie-Timescale 1000, zwei AAC-Spuren, SRT-Untertitel, vollständige Dekodierung. |
+| Contrib | Installierte dav1d- und libdovi-Versionen prüfen; libvpl-API-Version protokollieren; libdovi-C-API mit Upstream-Metadatenfixture (Profil 7 → 8.1, AV1-T.35-Roundtrip, ungültige Daten). |
 | Stabilität | 20 Sekunden 720p (480 Frames), ungültige Mediendatei als Negativtest; GDB-Diagnose bei Signalabsturz. |
 
 Grenzen: kein interaktiver GUI- oder realer QSV-Hardwaretest, keine vollständige HDR10+/Dolby-Vision-Dynamikmetadaten- oder Audio-/Untertitelmatrix, kein stundenlanger Stabilitäts- oder Energietest.
@@ -116,7 +120,8 @@ Grenzen: kein interaktiver GUI- oder realer QSV-Hardwaretest, keine vollständig
 | Test | Referenz | Parameter |
 | --- | --- | --- |
 | Regressionsmatrix | [Build 7.1](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.7.1) | Drei verlustfreie synthetische Clips (Bewegung, Textur/Rauschen, dunkler 10-Bit-Verlauf), jeweils 120 Frames, 640 × 360, 24 fps; RF 26/30/34, Preset 4, VQ, LP automatisch, Film Grain aus. |
-| 1080p-SDR (seit 8.0) | [Build 7.3](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.7.3) | Synthetischer 1080p-Clip, RF 30/32/33/34, Preset 4, VQ, LP 6; XPSNR-Luma-Mittel und unteres 5%-Quantil zusätzlich diagnostisch. |
+| 1080p-SDR (ab 8.1) | [Build 8.0](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/releases/tag/v1.12.0-essential4.3.1-fast-build.8.0) | Synthetischer 1080p-Clip, RF 30/32/33/34, Preset 4, VQ, LP 6; XPSNR-Luma-Mittel und unteres 5%-Quantil zusätzlich diagnostisch. |
+| HDR-PQ (8.1) | Build 8.0 | Synthetischer PQ-10-Bit-Verlauf mit Bewegung, RF 26/30/34, Vergleich bei gleicher Videopayload-Größe; Farbtag-Prüfung. |
 | Decode und LP | Kandidat | MP4 mit LP 1 und 6, libdav1d/libaom-av1, 10-Bit-Geometrie, Framezahl und pixelidentische dekodierte Frame-Hashes bei Film Grain aus. |
 
 Die Vergleichsgröße sind Videopaket-Bytes, nicht die Container-Gesamtgröße. Die Kandidatenqualität wird jeweils bei der Videogröße der Referenz (RF 30 bzw. RF 32) über Interpolation in logarithmischen Videopaketgrößen verglichen. Extrapolation außerhalb des Kandidatenbereichs wird abgelehnt. Fehlende Messwerte oder zu große Qualitätsverluste blockieren die Freigabe.
@@ -127,9 +132,9 @@ Die Vergleichsgröße sind Videopaket-Bytes, nicht die Container-Gesamtgröße. 
 | SSIM, unteres 5%-Quantil | 0,025 |
 | PSNR-Mittel | 1,0 dB |
 
-Das sind Alarmgrenzen, keine Garantie wahrnehmungsgleicher Qualität. XPSNR ergänzt die Diagnose, ist noch kein hartes Gate. Laufzeit, CPU-Zeit und maximaler RSS werden erfasst; gemeinsam genutzte CI-Runner sind keine belastbare Performance- oder Energiereferenz. `quality-report.json`, Einzelbildmetriken, Encoder-Logs, Toolchain- und ABI-Diagnosen liegen für 14 Tage in den Actions-Artefakten. Frameprotokolle werden in das Diagnose-Bindmount kopiert, auch über Dateisystemgrenzen hinweg; Kopierfehler blockieren den Release.
+Für den praktischen SDR-Test darf der Videopayload bei RF 32 zusätzlich höchstens 5 % gegenüber Build 8.0 wachsen. Das sind Alarmgrenzen, keine Garantie wahrnehmungsgleicher Qualität. XPSNR ergänzt die Diagnose, ist noch kein hartes Gate. Laufzeit, CPU-Zeit und maximaler RSS werden erfasst und bei RF 32 als Verhältnis zur Referenz ausgewiesen; gemeinsam genutzte CI-Runner sind keine belastbare Performance- oder Energiereferenz. `quality-report.json`, Einzelbildmetriken, Encoder-Logs, Toolchain- und ABI-Diagnosen liegen für 14 Tage in den Actions-Artefakten. Frameprotokolle werden in das Diagnose-Bindmount kopiert, auch über Dateisystemgrenzen hinweg; Kopierfehler blockieren den Release.
 
-### Build 8.0: gemessene Regressionsergebnisse
+### Build 8.0: gemessene Regressionsergebnisse (damals Referenz 7.3)
 
 Der isolierte [Beta-Lauf 8.0-beta.1](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/actions/runs/51941921048) und der [stabile Lauf 8.0](https://github.com/MrSepp/HandBrake-SVT-AV1-Essential-Ubuntu/actions/runs/51974424219) bestanden die Prüfungen. Der stabile Lauf zeigte für die synthetische 1080p-Sequenz folgende Werte; 7.3 und 8.0 lieferten bei jedem der vier RF-Werte dieselben gemessenen Videopaketgrößen und Qualitätswerte:
 

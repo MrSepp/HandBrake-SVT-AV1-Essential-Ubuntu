@@ -16,10 +16,10 @@ install -m 755 "$tmp/$asset" "$out/HandBrakeCLI"
 printf '%s  HandBrakeCLI\n' "$digest" > "$out/sha256.txt"
 
 # Separate practical baseline; the original Build 7.1 reference stays pinned.
-practice_tag=v1.12.0-essential4.3.1-fast-build.7.3
-practice_asset=HandBrakeCLI-1.12.0-essential4.3.1-fast-build.7.3-ubuntu26.04-amd64
-practice_digest=b4f7f0a2819effc129498de6e76ae65dbb4b635a5da1765154fe2458f6480e4c
+practice_tag=v1.12.0-essential4.3.1-fast-build.8.0
+practice_asset=HandBrakeCLI-1.12.0-essential4.3.1-fast-build.8.0-ubuntu26.04-amd64
+practice_digest=18fb036b5f505dc5118759358087ea70e979f8d04b66a86a039576dd0bc92001
 gh release download "$practice_tag" --repo "$repo" --pattern "$practice_asset" --dir "$tmp"
 printf '%s  %s\n' "$practice_digest" "$tmp/$practice_asset" | sha256sum -c -
-install -m 755 "$tmp/$practice_asset" "$out/HandBrakeCLI-7.3"
-printf '%s  HandBrakeCLI-7.3\n' "$practice_digest" >> "$out/sha256.txt"
+install -m 755 "$tmp/$practice_asset" "$out/HandBrakeCLI-8.0"
+printf '%s  HandBrakeCLI-8.0\n' "$practice_digest" >> "$out/sha256.txt"

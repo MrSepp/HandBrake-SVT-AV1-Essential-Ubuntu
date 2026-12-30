@@ -1,0 +1,93 @@
+# https://github.com/HandBrake/HandBrake/commit/64b994a759431120dd8fb6f4005cf9267e834515
+# contrib: update libdav1d to 1.6.0 (#8416)
+--- a/contrib/libdav1d/A99-pkgconfig-location.patch
++++ b/contrib/libdav1d/A99-pkgconfig-location.patch
+@@ -1,6 +1,6 @@
+ --- dav1d-1.4.0/src/meson.build	2024-02-14 19:06:02.000000000 +0100
+ +++ dav1d-1.4.0-patched/src/meson.build	2024-02-15 17:27:23.400210200 +0100
+-@@ -401,6 +401,7 @@
++@@ -418,6 +418,7 @@
+  #
+  pkg_mod = import('pkgconfig')
+  pkg_mod.generate(libraries: libdav1d,
+--- a/contrib/libdav1d/module.defs
++++ b/contrib/libdav1d/module.defs
+@@ -1,9 +1,9 @@
+ $(eval $(call import.MODULE.defs,LIBDAV1D,libdav1d))
+ $(eval $(call import.CONTRIB.defs,LIBDAV1D))
+ 
+-LIBDAV1D.FETCH.url     = https://github.com/HandBrake/HandBrake-contribs/releases/download/contribs2/dav1d-1.5.5.tar.bz2
+-LIBDAV1D.FETCH.url    += https://code.videolan.org/videolan/dav1d/-/archive/1.5.5/dav1d-1.5.5.tar.bz2
+-LIBDAV1D.FETCH.sha256  = afc5378daba30eafd11d7b4f0ec863270d7b175f38393a2e1e0ff76f3a45c8b9
++LIBDAV1D.FETCH.url     = https://github.com/HandBrake/HandBrake-contribs/releases/download/contribs2/dav1d-1.6.0.tar.bz2
++LIBDAV1D.FETCH.url    += https://code.videolan.org/videolan/dav1d/-/archive/1.6.0/dav1d-1.6.0.tar.bz2
++LIBDAV1D.FETCH.sha256  = 5df52713ac44bb3465aa423ff6000974a783ff09d6b0bff4099488ea30bdc061
+ 
+ LIBDAV1D.build_dir        = build/
+ LIBDAV1D.CONFIGURE.exe    = $(MESON.exe) setup
+
+# https://github.com/HandBrake/HandBrake/commit/7ddfd6fb5ffe866c70ef6958ee0ba381b4a85582
+# contrib: update libdovi to 3.5.0 (#8411)
+--- a/contrib/libdovi/module.defs
++++ b/contrib/libdovi/module.defs
+@@ -2,17 +2,17 @@ $(eval $(call import.MODULE.defs,LIBDOVI,libdovi))
+ $(eval $(call import.CONTRIB.defs,LIBDOVI))
+ 
+ ifeq (1,$(FEATURE.flatpak))
+-    LIBDOVI.FETCH.url      = https://github.com/HandBrake/HandBrake-contribs/releases/download/contribs2/dovi_tool-libdovi-3.4.0_vendor.tar.gz
+-    LIBDOVI.FETCH.sha256   = d3fcafc092c65609bc358f0e763063f4861d2daa7576d3406747a31c46ce729c
+-    LIBDOVI.FETCH.basename = dovi_tool-libdovi-3.4.0_vendor.tar.gz
++    LIBDOVI.FETCH.url      = https://github.com/HandBrake/HandBrake-contribs/releases/download/contribs2/dovi_tool-libdovi-3.5.0_vendor.tar.gz
++    LIBDOVI.FETCH.sha256   = 8679ce21282c184cd057dc6c754f89591b9dac3851ac0e652164e35541f4d49c
++    LIBDOVI.FETCH.basename = dovi_tool-libdovi-3.5.0_vendor.tar.gz
+ else
+-    LIBDOVI.FETCH.url      = https://github.com/HandBrake/HandBrake-contribs/releases/download/contribs2/dovi_tool-libdovi-3.4.0.tar.gz
+-    LIBDOVI.FETCH.url     += https://github.com/quietvoid/dovi_tool/archive/refs/tags/libdovi-3.4.0.tar.gz
+-    LIBDOVI.FETCH.sha256   = 8eac4d1c3134f53e8eb216db6450307a737425844113e480d1e9713c142a9fa2
+-    LIBDOVI.FETCH.basename = dovi_tool-libdovi-3.4.0.tar.gz
++    LIBDOVI.FETCH.url      = https://github.com/HandBrake/HandBrake-contribs/releases/download/contribs2/dovi_tool-libdovi-3.5.0.tar.gz
++    LIBDOVI.FETCH.url     += https://github.com/quietvoid/dovi_tool/archive/refs/tags/libdovi-3.5.0.tar.gz
++    LIBDOVI.FETCH.sha256   = 5bf61b3da2fe1a185d87bc35e4e75e6f87236bf52ab282503376df911cb19207
++    LIBDOVI.FETCH.basename = dovi_tool-libdovi-3.5.0.tar.gz
+ endif
+ 
+-LIBDOVI.EXTRACT.tarbase    = dovi_tool-libdovi-3.4.0
++LIBDOVI.EXTRACT.tarbase    = dovi_tool-libdovi-3.5.0
+ LIBDOVI.CARGO.env          = CARGO_MAKEFLAGS= MAKEFLAGS= MFLAGS=
+ 
+ define LIBDOVI.CONFIGURE
+
+# https://github.com/HandBrake/HandBrake/commit/47db8634a9f4b94851111c7712964e8aa22f4945
+# contrib: update libvpl to 2.18.0 (#8412)
+--- a/contrib/libvpl/module.defs
++++ b/contrib/libvpl/module.defs
+@@ -1,11 +1,11 @@
+ $(eval $(call import.MODULE.defs,LIBVPL,libvpl))
+ $(eval $(call import.CONTRIB.defs,LIBVPL))
+ 
+-LIBVPL.FETCH.url       = https://github.com/HandBrake/HandBrake-contribs/releases/download/contribs2/libvpl-2.17.0.tar.gz
+-LIBVPL.FETCH.url      += https://github.com/intel/libvpl/archive/refs/tags/v2.17.0.tar.gz
+-LIBVPL.FETCH.sha256    = 4de3e2faf1e8307fb282e4a43f443191810f6a6b0a484fffa7995ba1c814c6ec
+-LIBVPL.FETCH.basename  = libvpl-2.17.0.tar.gz
+-LIBVPL.EXTRACT.tarbase = libvpl-2.17.0
++LIBVPL.FETCH.url       = https://github.com/HandBrake/HandBrake-contribs/releases/download/contribs2/libvpl-2.18.0.tar.gz
++LIBVPL.FETCH.url      += https://github.com/intel/libvpl/archive/refs/tags/v2.18.0.tar.gz
++LIBVPL.FETCH.sha256    = 94c7cec85c81564f5d3c2f0226dfd74c72cdcc35ab881a4b143d27ec6c2028be
++LIBVPL.FETCH.basename  = libvpl-2.18.0.tar.gz
++LIBVPL.EXTRACT.tarbase = libvpl-2.18.0
+ 
+ LIBVPL.build_dir             = build
+ LIBVPL.CONFIGURE.exe         = cmake
+
+# Fork: preserve the verified libdovi lockfile during dependency fetch.
+--- a/contrib/libdovi/module.defs
++++ b/contrib/libdovi/module.defs
+@@ -16,7 +16,7 @@
+ LIBDOVI.CARGO.env          = CARGO_MAKEFLAGS= MAKEFLAGS= MFLAGS=
+ 
+ define LIBDOVI.CONFIGURE
+-     cd $(LIBDOVI_DV.dir); $(LIBDOVI.CARGO.env) $(CARGO.exe) fetch
++     cd $(LIBDOVI_DV.dir); $(LIBDOVI.CARGO.env) $(CARGO.exe) fetch --locked
+      $(TOUCH.exe) $@
+ endef
+ 

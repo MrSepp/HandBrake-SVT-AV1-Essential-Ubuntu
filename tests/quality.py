@@ -13,6 +13,7 @@ from pathlib import Path
 import re
 import shutil
 import statistics
+import struct
 import subprocess
 import tempfile
 import time
@@ -29,6 +30,7 @@ CLIPS = {
              "format=yuv420p10le,geq=lum='64+128*X/W+48*sin((X+N*3)/25)*sin(Y/19)':cb='512+28*sin(Y/17)':cr='512+28*cos(X/21)'"),
 }
 PRACTICE_RF = (30, 32, 33, 34)
+PRACTICE_MAX_PAYLOAD_RATIO = 1.05
 PRACTICE_SIZE = (1920, 1080)
 FRAMES = 120
 FMT = "yuv420p10le"
@@ -55,14 +57,29 @@ def probe(path, *args):
 
 
 def fixture(name, path):
-    source, vf = (("testsrc2=size=1920x1080:rate=24:duration=5", "noise=alls=10:allf=t+u:all_seed=47")
-                  if name == "practice" else CLIPS[name])
+    if name == "hdr-pq":
+        source = "nullsrc=size=640x360:rate=24:duration=5"
+        vf = ("format=yuv420p10le,geq=lum='min(940,max(64,96+650*X/W+120*sin(N/12)+40*sin((X+N*3)/25)*sin(Y/19)))':"
+              "cb='512+28*sin(Y/17)':cr='512+28*cos(X/21)'")
+    else:
+        source, vf = (("testsrc2=size=1920x1080:rate=24:duration=5", "noise=alls=10:allf=t+u:all_seed=47")
+                      if name == "practice" else CLIPS[name])
     args = FF + ["-filter_threads", "1", "-f", "lavfi", "-i", source]
     if vf:
         args += ["-vf", vf]
-    command(args + ["-frames:v", str(FRAMES), "-an", "-c:v", "ffv1",
-                    "-pix_fmt", FMT, "-color_primaries", "bt709",
-                    "-color_trc", "bt709", "-colorspace", "bt709", str(path)])
+    color = ("bt2020", "smpte2084", "bt2020nc") if name == "hdr-pq" else ("bt709", "bt709", "bt709")
+    # FFV1 in Matroska may omit transfer/primaries. Encode the PQ fixture
+    # losslessly with explicit HEVC VUI, and assert the resulting tags.
+    codec = (["-c:v", "libx265", "-preset", "ultrafast", "-x265-params",
+              "lossless=1:pools=1:frame-threads=1:repeat-headers=1:colorprim=bt2020:transfer=smpte2084:colormatrix=bt2020nc"]
+             if name == "hdr-pq" else ["-c:v", "ffv1"])
+    command(args + ["-frames:v", str(FRAMES), "-an"] + codec +
+            ["-pix_fmt", FMT, "-color_primaries", color[0],
+             "-color_trc", color[1], "-colorspace", color[2], str(path)])
+    if name == "hdr-pq":
+        stream = probe(path, "-select_streams", "v:0", "-show_streams")["streams"][0]
+        require((stream.get("color_primaries"), stream.get("color_transfer"), stream.get("color_space")) == color,
+                "PQ fixture is missing color metadata")
 
 
 def hashes(path, decoder):
@@ -126,6 +143,33 @@ def metrics(source, encoded, work, name, diagnostics, *, size=(640, 360), xpsnr=
     return result
 
 
+def movie_timescale(path):
+    def boxes(data):
+        offset = 0
+        while offset < len(data):
+            require(len(data) - offset >= 8, "truncated MP4 box header")
+            size, kind = struct.unpack_from(">I4s", data, offset)
+            header = 8
+            if size == 1:
+                require(len(data) - offset >= 16, "truncated extended MP4 box")
+                size = struct.unpack_from(">Q", data, offset + 8)[0]
+                header = 16
+            elif size == 0:
+                size = len(data) - offset
+            require(header <= size <= len(data) - offset, "invalid MP4 box size")
+            yield kind, data[offset + header:offset + size]
+            offset += size
+    movies = [payload for kind, payload in boxes(path.read_bytes()) if kind == b"moov"]
+    require(len(movies) == 1, "expected one MP4 moov box")
+    headers = [payload for kind, payload in boxes(movies[0]) if kind == b"mvhd"]
+    require(len(headers) == 1 and len(headers[0]) >= 16, "missing MP4 movie header")
+    header = headers[0]
+    require(header[0] in (0, 1), "unknown MP4 movie header version")
+    pos = 12 if header[0] == 0 else 20
+    require(len(header) >= pos + 4, "truncated movie timescale")
+    return struct.unpack_from(">I", header, pos)[0]
+
+
 def at_size(points, size, key):
     """Piecewise interpolation in log payload-size space; never extrapolate."""
     points = sorted(points, key=lambda a: a["bytes"])
@@ -177,14 +221,15 @@ def run(candidate, reference, practice_reference, diagnostics):
     try:
         with tempfile.TemporaryDirectory(prefix="hb-quality-") as tmp:
             work = Path(tmp)
-            for name in CLIPS:
+            for name in (*CLIPS, "hdr-pq"):
                 source = work / f"{name}.mkv"
                 fixture(name, source)
                 results = {"reference": [], "candidate": []}
                 report["clips"][name] = results
                 # Alternate execution order to limit warm-cache bias.
                 for rf in RF:
-                    pairs = [("reference", reference), ("candidate", candidate)]
+                    baseline = practice_reference if name == "hdr-pq" else reference
+                    pairs = [("reference", baseline), ("candidate", candidate)]
                     if rf == 30:
                         pairs.reverse()
                     for role, binary in pairs:
@@ -193,6 +238,10 @@ def run(candidate, reference, practice_reference, diagnostics):
                         timing = encode(binary, source, output, rf, 0,
                                         diagnostics / f"{label}.log")
                         entry = {"rf": rf, **timing, **metrics(source, output, work, label, diagnostics)}
+                        if name == "hdr-pq":
+                            stream = probe(output, "-select_streams", "v:0", "-show_streams")["streams"][0]
+                            require((stream.get("color_primaries"), stream.get("color_transfer"), stream.get("color_space"))
+                                    == ("bt2020", "smpte2084", "bt2020nc"), f"{label}: PQ color metadata changed")
                         results[role].append(entry)
                         output.unlink()
                 try:
@@ -204,7 +253,7 @@ def run(candidate, reference, practice_reference, diagnostics):
                 source.unlink()
             # Actual user profile: 1080p SDR, Preset 4, VQ, RF 32, LP 6.
             # Keep Build 7.1 for the original regression matrix and compare the
-            # new 1080p profile against separately pinned current Build 7.3.
+            # new 1080p profile against separately pinned current Build 8.0.
             source = work / "practice.mkv"
             fixture("practice", source)
             result = {"reference": [], "candidate": []}
@@ -230,6 +279,11 @@ def run(candidate, reference, practice_reference, diagnostics):
                 diffs["xpsnr_mean"] = at_size(result["candidate"], reference32["bytes"], "xpsnr_mean") - reference32["xpsnr_mean"]
                 result["matched_reference_rf32_delta"] = diffs
                 result["rf32_payload_ratio"] = candidate32["bytes"] / reference32["bytes"]
+                result["rf32_cpu_time_ratio"] = candidate32["cpu_seconds"] / max(reference32["cpu_seconds"], 0.001)
+                result["rf32_wall_time_ratio"] = candidate32["wall_seconds"] / max(reference32["wall_seconds"], 0.001)
+                result["rf32_peak_rss_ratio"] = candidate32["peak_rss_kib"] / max(reference32["peak_rss_kib"], 1)
+                if result["rf32_payload_ratio"] > PRACTICE_MAX_PAYLOAD_RATIO:
+                    bad.append(f"RF32 payload ratio {result['rf32_payload_ratio']:.3f} exceeds {PRACTICE_MAX_PAYLOAD_RATIO:.2f}")
                 report["failures"].extend(f"practice: {x}" for x in bad)
             except RuntimeError as err:
                 report["failures"].append(f"practice: {err}")
@@ -247,6 +301,8 @@ def run(candidate, reference, practice_reference, diagnostics):
                 require(re.search(rf"Level of Parallelism:\s*{lp}\b", log),
                         f"LP {lp} not selected")
                 rec.update(metrics(source, output, work, label, diagnostics))
+                rec["movie_timescale"] = movie_timescale(output)
+                require(rec["movie_timescale"] == 1000, f"{label}: unexpected MP4 movie timescale")
                 report["parallelism"].append({"lp": lp, **rec})
                 output.unlink()
         require(not report["failures"], "; ".join(report["failures"]))
@@ -259,6 +315,19 @@ def run(candidate, reference, practice_reference, diagnostics):
 
 
 class MathTests(unittest.TestCase):
+    def test_movie_timescale(self):
+        def box(kind, data):
+            return struct.pack(">I4s", len(data) + 8, kind) + data
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "test.mp4"
+            for version, pos in ((0, 12), (1, 20)):
+                header = bytes([version]) + bytes(pos - 1) + struct.pack(">I", 1000)
+                p.write_bytes(box(b"ftyp", b"test") + box(b"moov", box(b"mvhd", header)))
+                self.assertEqual(movie_timescale(p), 1000)
+            p.write_bytes(box(b"moov", box(b"mvhd", bytes([1]) + bytes(15))))
+            with self.assertRaises(RuntimeError):
+                movie_timescale(p)
+
     def test_metric_log_copy(self):
         with tempfile.TemporaryDirectory() as tmp:
             src = Path(tmp) / "motion.ssim"

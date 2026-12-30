@@ -1,8 +1,8 @@
 [
   {
-    "file": "dav1d-1.5.5.tar.bz2",
-    "url": "https://github.com/HandBrake/HandBrake-contribs/releases/download/contribs2/dav1d-1.5.5.tar.bz2",
-    "sha256": "afc5378daba30eafd11d7b4f0ec863270d7b175f38393a2e1e0ff76f3a45c8b9",
+    "file": "dav1d-1.6.0.tar.bz2",
+    "url": "https://github.com/HandBrake/HandBrake-contribs/releases/download/contribs2/dav1d-1.6.0.tar.bz2",
+    "sha256": "5df52713ac44bb3465aa423ff6000974a783ff09d6b0bff4099488ea30bdc061",
     "module": "libdav1d"
   },
   {
@@ -30,9 +30,9 @@
     "module": "libdvdnav"
   },
   {
-    "file": "libvpl-2.17.0.tar.gz",
-    "url": "https://github.com/HandBrake/HandBrake-contribs/releases/download/contribs2/libvpl-2.17.0.tar.gz",
-    "sha256": "4de3e2faf1e8307fb282e4a43f443191810f6a6b0a484fffa7995ba1c814c6ec",
+    "file": "libvpl-2.18.0.tar.gz",
+    "url": "https://github.com/HandBrake/HandBrake-contribs/releases/download/contribs2/libvpl-2.18.0.tar.gz",
+    "sha256": "94c7cec85c81564f5d3c2f0226dfd74c72cdcc35ab881a4b143d27ec6c2028be",
     "module": "libvpl"
   },
   {
@@ -54,9 +54,9 @@
     "module": "x265"
   },
   {
-    "file": "dovi_tool-libdovi-3.4.0.tar.gz",
-    "url": "https://github.com/HandBrake/HandBrake-contribs/releases/download/contribs2/dovi_tool-libdovi-3.4.0.tar.gz",
-    "sha256": "8eac4d1c3134f53e8eb216db6450307a737425844113e480d1e9713c142a9fa2",
+    "file": "dovi_tool-libdovi-3.5.0.tar.gz",
+    "url": "https://github.com/HandBrake/HandBrake-contribs/releases/download/contribs2/dovi_tool-libdovi-3.5.0.tar.gz",
+    "sha256": "5bf61b3da2fe1a185d87bc35e4e75e6f87236bf52ab282503376df911cb19207",
     "module": "libdovi"
   },
   {
